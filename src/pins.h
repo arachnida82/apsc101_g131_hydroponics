@@ -22,8 +22,8 @@ const int ESTOP_PIN       = 2;
 const int MIXER_MOTOR_PORT = 1;   // mixer DC motor on shield port M1
 
 /* OLED */
-const OLED_SDA = 20
-const OLED_SCL = 21
+const int OLED_SDA = 20;
+const int OLED_SCL = 21;
 // const OLED_VCC =  5V
 // const OLED_GND =  GND
 
