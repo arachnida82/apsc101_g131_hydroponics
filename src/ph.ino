@@ -48,7 +48,7 @@ float slope_m;   // pH units per volt
 
 // ---------- functions ----------
 float readVoltage() {
-  // average 30 readings to reduce noise (same as course calibration sketch)
+  // average 30 readings to reduce noise
   long sum = 0;
   for (int i = 0; i < 30; i++) {
     sum += analogRead(PH_SENSOR_PIN);

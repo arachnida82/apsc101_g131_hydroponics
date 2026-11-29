@@ -16,4 +16,10 @@ const int DIA_PUMP_PIN    = 24;   // diaphragm pump: growth tank -> mixing tank
 /* Motor shield */
 const int MIXER_MOTOR_PORT = 1;   // mixer DC motor on shield port M1
 
+/* OLED */
+const OLED_SDA = 20
+const OLED_SCL = 21
+// const OLED_VCC =  5V
+// const OLED_GND =  GND
+
 #endif

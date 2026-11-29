@@ -57,7 +57,7 @@ int  mixerPwm   = 0;       // power setting to run the mixer at (0-255)
 bool mixerReady = false;   // true only if the model says the motor can drive the load
 
 
-/* Print one labelled value, e.g. "Output speed: 70.32 rpm" */
+/* Print one labelled value (string + value), e.g. "Output speed: 70.32 rpm" */
 void showValue(const char label[], float value, const char unit[])
 {
   Serial.print(label);
