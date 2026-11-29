@@ -9,7 +9,8 @@
     TDS sensor on TDS_PIN, water level sensor on LEVEL_PIN   (all in pins.h)
     128x64 OLED on I2C (set up in the main file)
 
-  runCapsuleStage() returns true when the stage finished, false if a pump safety timer fired.
+  runCapsuleStage() returns true when the stage finished, false if a pump safety timer fired
+  or the emergency stop was pressed.
   readTDS(), showMessage() and showNumber() now live in the main file.
 */
 
@@ -35,6 +36,7 @@ bool fillGrowthTank()
 {
   unsigned long start = millis();
 
+  if (estopPressed) return false;   // emergency stop: never start the pump
   digitalWrite(SUB_PUMP_PIN, HIGH);
 
   while (analogRead(LEVEL_PIN) < FULL_LEVEL) {
@@ -43,7 +45,10 @@ bool fillGrowthTank()
       Serial.println("ERROR: fill stopped by safety timer (tank never read full)");
       return false;
     }
-    delay(100);
+    if (!waitMs(100)) {             // emergency stop
+      digitalWrite(SUB_PUMP_PIN, LOW);
+      return false;
+    }
   }
 
   digitalWrite(SUB_PUMP_PIN, LOW);
@@ -57,7 +62,7 @@ void soak()
 
   for (secondsLeft = SOAK_TIME; secondsLeft > 0; secondsLeft--) {
     showNumber("Soaking", secondsLeft);
-    delay(1000);
+    if (!waitMs(1000)) return;      // emergency stop
   }
 }
 
@@ -67,6 +72,7 @@ bool returnToMixingTank()
 {
   unsigned long start = millis();
 
+  if (estopPressed) return false;   // emergency stop: never start the pump
   digitalWrite(DIA_PUMP_PIN, HIGH);
 
   while (analogRead(LEVEL_PIN) > EMPTY_LEVEL) {
@@ -75,7 +81,10 @@ bool returnToMixingTank()
       Serial.println("ERROR: return stopped by safety timer (tank never read empty)");
       return false;
     }
-    delay(100);
+    if (!waitMs(100)) {             // emergency stop
+      digitalWrite(DIA_PUMP_PIN, LOW);
+      return false;
+    }
   }
 
   digitalWrite(DIA_PUMP_PIN, LOW);
@@ -89,12 +98,12 @@ bool runCapsuleStage()
 
   /* START */
   showMessage("Capsule", "Starting");
-  delay(2000);
+  if (!waitMs(2000)) return false;
 
   /* read C_before */
   cBefore = readTDS();
   showNumber("Before:", cBefore);
-  delay(2000);
+  if (!waitMs(2000)) return false;
 
   /* fill through the capsule */
   showMessage("Filling", "");
@@ -102,16 +111,17 @@ bool runCapsuleStage()
 
   /* soak */
   soak();
+  if (estopPressed) return false;
 
   /* return */
   showMessage("Returning", "");
   if (!returnToMixingTank()) return false;
 
   /* read C_after */
-  delay(2000);   // let the probe settle
+  if (!waitMs(2000)) return false;   // let the probe settle
   cAfter = readTDS();
   showNumber("After:", cAfter);
-  delay(2000);
+  if (!waitMs(2000)) return false;
 
   /* calculate the drop */
   if (cBefore > 0) {
@@ -133,7 +143,7 @@ bool runCapsuleStage()
   Serial.println(k, 5);
 
   showNumber("Drop %:", percentDrop);
-  delay(2000);
+  waitMs(2000);
   /* END */
   return true;
 }

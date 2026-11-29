@@ -8,6 +8,13 @@
     Gearbox / mixer: gearbox.ino works out the motor settings once at start-up,
                      then nutrients and pH call mixerRun() for each mixing period.
 
+  Emergency stop: pressing the button on ESTOP_PIN ends the cycle in ANY stage.
+    - the pumps switch off the instant it is pressed (interrupt)
+    - every wait uses waitMs() instead of delay(), which stops the mixer and auger
+      and returns false as soon as the button is pressed
+    - each stage then returns, and loop() switches to STAGE_ESTOP
+    - the system stays stopped until the Arduino is reset
+
   Dependencies: AFMotor, Servo, Adafruit_GFX, Adafruit_SSD1306
 */
 
@@ -22,9 +29,12 @@
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
 
 /* ---------- Stage sequencing ---------- */
-enum Stage { STAGE_NUTRIENTS, STAGE_PH, STAGE_CAPSULE, STAGE_DONE, STAGE_FAULT };
+enum Stage { STAGE_NUTRIENTS, STAGE_PH, STAGE_CAPSULE, STAGE_DONE, STAGE_FAULT, STAGE_ESTOP };
 Stage stage = STAGE_NUTRIENTS;
 const char *faultStage = "";   // name of the stage that failed (shown on the OLED)
+
+/* ---------- Emergency stop ---------- */
+volatile bool estopPressed = false;   // set by the button; stays true until the Arduino is reset
 
 /* ---------- Show one or two lines on the OLED (and Serial) ---------- */
 void showMessage(const char line1[], const char line2[])
@@ -65,7 +75,7 @@ float readTDS()
 
   do { // average the readings 
     total = total + analogRead(TDS_PIN);
-    delay(50);
+    waitMs(50);
     i++;
   } while (i < NUM_READINGS);
 
@@ -102,9 +112,53 @@ void enterFault(const char *where)
   Serial.println(where);
 }
 
+/* ---------- Emergency stop button ---------- */
+
+/* Runs the instant the button is pressed (interrupt on ESTOP_PIN).
+   Pumps are plain pins, so they are switched off right here. The mixer and auger
+   are stopped a moment later by waitMs() (their libraries are not safe to call here). */
+void estopISR()
+{
+  estopPressed = true;
+  digitalWrite(PH_PUMP_PIN, LOW);
+  digitalWrite(SUB_PUMP_PIN, LOW);
+  digitalWrite(DIA_PUMP_PIN, LOW);
+}
+
+/* True once the button has been pressed. Also reads the pin directly,
+   so the button still works if it is wired to a pin without an interrupt. */
+bool estopActive()
+{
+  if (digitalRead(ESTOP_PIN) == LOW) {
+    estopPressed = true;
+  }
+  return estopPressed;
+}
+
+/* Use this instead of delay(). Waits ms milliseconds and returns true,
+   or turns everything off and returns false as soon as the button is pressed. */
+bool waitMs(unsigned long ms)
+{
+  unsigned long start = millis();
+
+  while (millis() - start < ms) {
+    if (estopActive()) {
+      allOff();
+      return false;
+    }
+  }
+  return !estopActive();
+}
+
 void setup()
 {
   Serial.begin(9600);
+
+  /* emergency stop button first, so it works from the very start */
+  pinMode(ESTOP_PIN, INPUT_PULLUP);
+  if (digitalPinToInterrupt(ESTOP_PIN) != NOT_AN_INTERRUPT) {
+    attachInterrupt(digitalPinToInterrupt(ESTOP_PIN), estopISR, FALLING);
+  }
 
   if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
     Serial.println("OLED not found");
@@ -118,7 +172,7 @@ void setup()
 
   allOff();
   showMessage("System", "Starting");
-  delay(2000);
+  waitMs(2000);
 
   /* gearbox model says the motor cannot drive the mixer: do not start the cycle */
   if (!gearboxOk) {
@@ -128,11 +182,22 @@ void setup()
 
 void loop()
 {
+  /* emergency stop overrides every stage */
+  if (estopActive() && stage != STAGE_ESTOP) {
+    allOff();
+    stage = STAGE_ESTOP;
+    Serial.println("EMERGENCY STOP pressed - cycle terminated. Reset the Arduino to start again.");
+  }
+
+  bool ok;
+
   switch (stage) {
 
     case STAGE_NUTRIENTS:
       showMessage("Stage 1", "Nutrients");
-      if (runNutrientStage()) {
+      ok = runNutrientStage();
+      if (estopPressed) break;   // stopped by the button: handled at the top of loop()
+      if (ok) {
         Serial.println("Nutrients done -> pH stage");
         stage = STAGE_PH;
       } else {
@@ -142,7 +207,9 @@ void loop()
 
     case STAGE_PH:
       showMessage("Stage 2", "pH");
-      if (runPhStage()) {
+      ok = runPhStage();
+      if (estopPressed) break;
+      if (ok) {
         Serial.println("pH done -> capsule stage");
         stage = STAGE_CAPSULE;
       } else {
@@ -152,7 +219,9 @@ void loop()
 
     case STAGE_CAPSULE:
       showMessage("Stage 3", "Capsule");
-      if (runCapsuleStage()) {
+      ok = runCapsuleStage();
+      if (estopPressed) break;
+      if (ok) {
         Serial.println("Capsule done -> cycle complete");
         stage = STAGE_DONE;
       } else {
@@ -163,12 +232,18 @@ void loop()
     case STAGE_DONE:
       allOff();
       showMessage("Cycle", "complete");
-      delay(5000);
+      waitMs(5000);
       break;
 
     case STAGE_FAULT:
       allOff();
       showMessage("FAULT", faultStage);
+      waitMs(2000);
+      break;
+
+    case STAGE_ESTOP:
+      allOff();
+      showMessage("E-STOP", "Press RST");
       delay(2000);
       break;
   }

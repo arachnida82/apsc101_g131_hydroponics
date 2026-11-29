@@ -2,6 +2,8 @@
 // Based on notes dated Oct 26, 2026
 // !! PROVISIONAL: the pH lead will replace this file. Keep these two names and rules:
 // !!     void phInit();      bool runPhStage();   (true = pH in range, false = failed)
+// !! Emergency stop: use waitMs() instead of delay(), check estopPressed before turning
+// !! the pump on, and return false as soon as estopPressed is true.
 // !! Every value marked CONFIG must be replaced with your real value !!
 //
 // Changes from the standalone sketch (so the lead can see what moved):
@@ -52,7 +54,7 @@ float readVoltage() {
   long sum = 0;
   for (int i = 0; i < 30; i++) {
     sum += analogRead(PH_SENSOR_PIN);
-    delay(10);
+    waitMs(10);
   }
   return (sum / 30.0) * ADC_REF_V / ADC_MAX;
 }
@@ -93,6 +95,8 @@ bool runPhStage() {
   int pulsesInRow = 0;
 
   while (true) {
+    if (estopPressed) return false;   // emergency stop
+
     // 1) Measure pH
     float ph = readPH();
     showNumber("pH:", ph);
@@ -119,9 +123,10 @@ bool runPhStage() {
     Serial.print("Pulse ms = ");
     Serial.println(pulseMs);
     if (pulseMs > 0) {
+      if (estopPressed) return false; // emergency stop: never start the pump
       showMessage("Dosing", "NaHCO3");
       digitalWrite(PH_PUMP_PIN, HIGH);
-      delay(pulseMs);
+      waitMs(pulseMs);                // returns early (pump already off) on emergency stop
       digitalWrite(PH_PUMP_PIN, LOW);
       pulsesInRow++;
     }
