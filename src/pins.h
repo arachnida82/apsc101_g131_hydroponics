@@ -17,5 +17,3 @@ const int DIA_PUMP_PIN    = 24;   // diaphragm pump: growth tank -> mixing tank
 const int MIXER_MOTOR_PORT = 1;   // mixer DC motor on shield port M1
 
 #endif
-
-
