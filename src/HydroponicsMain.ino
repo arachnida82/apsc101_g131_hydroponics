@@ -73,7 +73,7 @@ float readTDS()
   long total = 0;
   int i = 0;
 
-  do { // average the readings 
+  do { // average the readings
     total = total + analogRead(TDS_PIN);
     waitMs(50);
     i++;
@@ -154,8 +154,7 @@ void setup()
 {
   Serial.begin(9600);
 
-  /* emergency stop button first, so it works from the very start */
-  pinMode(ESTOP_PIN, INPUT_PULLUP);
+  pinMode(ESTOP_PIN, INPUT_PULLUP); // emergency stop initialized before everything
   if (digitalPinToInterrupt(ESTOP_PIN) != NOT_AN_INTERRUPT) {
     attachInterrupt(digitalPinToInterrupt(ESTOP_PIN), estopISR, FALLING);
   }
