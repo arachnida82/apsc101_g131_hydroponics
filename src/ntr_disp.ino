@@ -49,13 +49,16 @@ void augerStop()
 }
 
 // Turn the auger forward for a given number of grams, then pull back 1/4 turn
+// (emergency stop: does nothing if pressed, and stops the auger as soon as it is pressed)
 void runAuger(float grams)
 {
+    if (estopPressed) return;
     auger.writeMicroseconds(FWD_US);
-    delay((unsigned long)(grams * MS_PER_GRAM));
-    auger.writeMicroseconds(REV_US);     // anti-leak: pull grains back from the outlet
-    delay(QUARTER_MS);
-    auger.writeMicroseconds(STOP_US);
+    if (waitMs((unsigned long)(grams * MS_PER_GRAM))) {
+        auger.writeMicroseconds(REV_US);     // anti-leak: pull grains back from the outlet
+        waitMs(QUARTER_MS);
+    }
+    augerStop();
 }
 
 // Returns true when TDS is within tolerance of the target, false if it never gets there.
@@ -63,11 +66,13 @@ bool runNutrientStage()
 {
     float tdsNow = readTDS();
     showNumber("Start TDS:", tdsNow);
-    delay(2000);
+    if (!waitMs(2000)) return false;      // emergency stop
 
     int attempts = 0;
 
     while (tdsNow < TDS_TARGET - TDS_TOL) {
+        if (estopPressed) return false;   // emergency stop
+
         if (attempts >= MAX_NUTRIENT_ATTEMPTS) {
             Serial.println("ERROR: TDS not reaching target after max doses (jam or empty bottle?)");
             return false;
@@ -86,15 +91,17 @@ bool runNutrientStage()
         float tdsNew = readTDS();
         showNumber("TDS:", tdsNew);
 
-        if (tdsNew - tdsNow < MIN_RISE_PPM) {
+        if (tdsNew - tdsNow < MIN_RISE_PPM && !estopPressed) {
             // Nothing came out (jam or empty bottle): back off half a turn and try again
             Serial.println("No rise - clearing auger and retrying");
             auger.writeMicroseconds(REV_US);
-            delay(2 * QUARTER_MS);
-            auger.writeMicroseconds(STOP_US);
+            waitMs(2 * QUARTER_MS);
+            augerStop();
         }
         tdsNow = tdsNew;
     }
+
+    if (estopPressed) return false;       // emergency stop
 
     if (tdsNow > TDS_TARGET + TDS_TOL) {
         Serial.println("WARNING: TDS is above target (nutrients cannot be removed)");
@@ -102,6 +109,5 @@ bool runNutrientStage()
 
     showNumber("TDS done:", tdsNow);
     Serial.println("Nutrients done");
-    delay(2000);
-    return true;
+    return waitMs(2000);                  // false if the emergency stop was pressed
 }

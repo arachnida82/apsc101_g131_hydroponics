@@ -100,6 +100,8 @@ void mixerStop()
 /* Run the mixer at the saved power setting for ms milliseconds, then stop and let the water settle. */
 void mixerRun(unsigned long ms)
 {
+  if (estopPressed) return;   // emergency stop: never start the motor
+
   if (!mixerReady) {
     Serial.println("Mixer not ready - skipping mix");
     return;
@@ -114,10 +116,10 @@ void mixerRun(unsigned long ms)
 
   motor.setSpeed(mixerPwm);
   motor.run(FORWARD);
-  delay(ms);
+  waitMs(ms);         // returns early (motor already off) if the emergency stop is pressed
   mixerStop();
 
-  delay(SETTLE_MS);   // let the water go still before a probe is read
+  waitMs(SETTLE_MS);  // let the water go still before a probe is read
 }
 
 /* Runs once from setup(). Returns true if the motor can drive the mixer. */
