@@ -1,0 +1,115 @@
+#pragma once
+
+#ifndef CONFIG_H
+#define CONFIG_H
+
+/*
+  Team 131 - EVERY value you might need to tune lives in this file.
+  Values marked MEASURE or CALIBRATE are best guesses: use the Serial Monitor test menu
+  (see README) to measure them on the real system and type the real numbers in here.
+*/
+
+/* =====================================================================================
+   Start
+   ===================================================================================== */
+// true  = after power-up / reset the system waits on "Ready" until the START button is
+//         pressed (or you type g in the Serial Monitor). Nothing moves before that, so
+//         uploading code over USB never fires the pumps.
+// false = the cycle starts straight away (old behaviour).
+const bool WAIT_FOR_START = true;
+
+/* =====================================================================================
+   Mixing tank
+   ===================================================================================== */
+const float TANK_L = 0.090;   // litres of WATER in the mixing tank (not the container size).
+                              // 90 mL = the 60 mL that goes to the growth tank + 30 mL left behind.  MEASURE
+
+/* ---------- Mixing ---------- */
+const unsigned long MIX_TIME_MS = 20UL * 1000UL;  // 20 s of mixing after every dose (nutrients and pH)
+const unsigned long SETTLE_MS   = 5000UL;         // let the water go still after the motor stops, before probes are read
+
+/* =====================================================================================
+   TDS
+   ===================================================================================== */
+const int   NUM_READINGS = 10;     // TDS readings averaged together
+const float VREF         = 5.0;    // Arduino Mega voltage
+const float WATER_TEMP   = 25.0;   // water temperature in degrees C
+
+const float TDS_TARGET = 125.0;    // snake plant spec is 50-200 ppm: aim for the middle
+const float TDS_TOL    = 50.0;     // finished when TDS is 75-175 ppm
+
+/* =====================================================================================
+   Nutrient dispenser (drum dispenser v5 on the wall, SG90 servo on SERVO_2)
+   ===================================================================================== */
+// false = normal SG90 (turns 0-180 degrees and holds an angle). Each dose = swing the drum
+//         from FILL to DUMP and back, which drops one drum-pocket of nutrient.
+// true  = continuous-rotation servo turning an auger for a set time (the old code).
+const bool SERVO_IS_CONTINUOUS = false;
+
+const float PPM_PER_GPL   = 1000.0; // ppm rise per 1 g of nutrient per litre. 9 mg in 90 mL ~ +100 ppm.  CALIBRATE
+const float DOSE_FRACTION = 0.8;    // add 80% of the estimate each time to avoid overshoot
+const float MIN_DOSE_G    = 0.005;  // smallest dose (5 mg is ~ +55 ppm in 90 mL)
+const float MIN_RISE_PPM  = 10.0;   // a smaller rise than this = nothing came out
+const int   MAX_NUTRIENT_ATTEMPTS = 8;   // give up after this many doses (jam / empty bottle)
+
+// --- drum (normal SG90) ---
+const int   DRUM_FILL_ANGLE     = 10;    // pocket under the hopper (fills with granules)   CALIBRATE
+const int   DRUM_DUMP_ANGLE     = 170;   // pocket over the outlet (empties into the tank)   CALIBRATE
+const unsigned long DRUM_MOVE_MS = 700;  // time for the servo to swing between the two
+const float DRUM_GRAMS_PER_DUMP = 0.010; // grams per swing: do 10 swings onto a scale, divide by 10   CALIBRATE
+const int   MAX_DUMPS_PER_DOSE  = 10;    // cap on swings in one dose
+
+// --- continuous auger (only if SERVO_IS_CONTINUOUS = true) ---
+const float MS_PER_GRAM = 4100.0;   // ~0.24 g/s at ~50 rpm   CALIBRATE
+const int   QUARTER_MS  = 300;      // ~1/4 turn at ~50 rpm (anti-leak reverse)
+const int   STOP_US     = 1500;     // servo stopped   ADJUST until it doesn't creep
+const int   FWD_US      = 1600;     // slow forward
+const int   REV_US      = 1400;     // slow reverse
+
+/* =====================================================================================
+   pH (NaHCO3 solution, peristaltic pump on M3)
+   ===================================================================================== */
+// Calibration: run pH_A-Calibration.ino in each buffer sachet and put YOUR volts here.
+// This sensor's voltage goes DOWN as pH goes UP, so V_ACIDIC > V_NEUTRAL (negative slope, expected).
+const float V_NEUTRAL  = 1.540;    // volts in pH 7.00 buffer   CALIBRATE
+const float V_ACIDIC   = 2.093;    // volts in pH 4.01 buffer   CALIBRATE
+const float PH_NEUTRAL = 7.00;
+const float PH_ACIDIC  = 4.01;
+
+const float PH_LOW_LIMIT = 6.0;    // spec is pH 6-7: below 6.0 -> dose
+const float PH_MAX_SAFE  = 6.5;    // safety guide: never dose above 6.5
+const float PH_HIGH      = 7.0;    // above this, warn (NaHCO3 can only RAISE pH)
+
+const float PH_PUMP_ML_S = 19.0 / 60.0;  // peristaltic pump measured at 19 mL/min at full speed
+const float PH_DOSE_ML   = 0.5;    // NaHCO3 per dose (~1.6 s of pumping)   CALIBRATE: how much moves pH by ~0.3?
+const float PH_NEAR_BAND = 0.3;    // within 0.3 of 6.0 -> use half a dose
+const int   MAX_PH_PULSES = 6;     // give up if pH still isn't in range after this many doses
+const float PH_SENSOR_MIN = 2.0;   // readings outside this range mean the probe is faulty
+const float PH_SENSOR_MAX = 12.0;
+
+/* =====================================================================================
+   Resin capsule stage
+   ===================================================================================== */
+// Which pump FILLS the growth tank (mixing tank -> resin capsule -> growth tank)?
+// true  = diaphragm pump fills, submersible pump (sitting IN the growth tank) returns the water.
+//         This matches the build: the submersible is in the growth tank, so it can only pump out of it.
+// false = submersible fills, diaphragm returns (the old code).
+const bool FILL_WITH_DIAPHRAGM = true;
+
+const int LEVEL_WET = HIGH;        // what LEVEL_PIN reads when the sensor's red LED is ON (water there).
+                                   // Check with the test menu (l) and change to LOW if needed.
+const unsigned long RETURN_EXTRA_MS = 10000UL;  // keep returning this long after the water drops below the sensor  MEASURE
+const int SOAK_TIME_S = 120;       // soak time in seconds (Section 5.3)
+const unsigned long MAX_PUMP_TIME = 40000UL;    // safety stop for fill / return (60 mL at ~2.5 mL/s is ~25 s)
+
+/* =====================================================================================
+   Cycle time (limit is 600 s)
+   ===================================================================================== */
+// Rough worst case with these values:
+//   nutrients: up to 8 x (dose ~1.5 s + mix 20 s + settle 5 s + TDS 0.5 s)  ~ 216 s
+//   pH:        up to 6 x (dose ~1.6 s + mix 20 s + settle 5 s + read 0.3 s) ~ 162 s
+//   capsule:   fill <=40 s + soak 120 s + return <=50 s + reads ~10 s      ~ 220 s
+// A normal run (2-3 nutrient doses, 1-2 pH doses) is about 5 minutes. If you start running
+// over 600 s, shorten MIX_TIME_MS or SOAK_TIME_S first.
+
+#endif

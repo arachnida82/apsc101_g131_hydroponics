@@ -3,36 +3,31 @@
   Follows the capsule software flowchart:
   read C_before -> fill through capsule -> soak -> return -> read C_after -> calculate drop
 
-  Hardware:
-    Submersible pump (mixing tank -> capsule -> growth tank) on shield port M1 (subPump)
-    Diaphragm pump (growth tank -> mixing tank) on shield port M2 (diaPump)
-    TDS sensor on TDS_PIN, digital water level sensor on LEVEL_PIN   (all in pins.h)
+  Hardware (pins.h / config.h):
+    fillPump   : mixing tank -> resin capsule (under the growth tank lid) -> growth tank
+    returnPump : growth tank -> mixing tank
+      With FILL_WITH_DIAPHRAGM = true (the build): fill = diaphragm pump (M2, on the growth
+      tank lid), return = submersible pump (M1, sitting in the growth tank).
+    TDS sensor on TDS_PIN (mixing tank), digital water level sensor on LEVEL_PIN (growth tank)
     128x64 OLED on I2C (set up in the main file)
 
   runCapsuleStage() returns true when the stage finished, false if a pump safety timer fired
-  or the emergency stop was pressed.
-  readTDS(), showMessage() and showNumber() now live in the main file.
+  or the emergency stop was pressed. All numbers are in config.h.
 */
 
 #include <math.h>
 
-/* ---------- Constants ---------- */
-/* FIX: the level sensor is digital (pin 30). It only tells "water at the sensor height" or not,
-   so there are no FULL/EMPTY numbers to calibrate any more.
-   Check with LL_Test.ino which value the sensor gives when its red LED is ON (water there),
-   and set LEVEL_WET to match (HIGH or LOW). */
-const int   LEVEL_WET     = HIGH;   // CHECK with LL_Test.ino
-/* After the water drops below the sensor, keep the return pump running this long
-   to empty what is left under the sensor. Set it from your diaphragm pump flow test. */
-const unsigned long RETURN_EXTRA_MS = 10000UL;  // CHECK
-const int   SOAK_TIME     = 120;    // soak time in seconds (Section 5.3)
-const unsigned long MAX_PUMP_TIME = 40000UL;  // safety stop in ms (65 mL at 2.5 mL/s is about 26 s)
-
 void capsuleInit()
 {
   pinMode(LEVEL_PIN, INPUT);
-  pumpOff(subPump);   // FIX: pumps are on shield ports M1 and M2 (were digital pins)
-  pumpOff(diaPump);
+  pumpOff(fillPump);
+  pumpOff(returnPump);
+}
+
+/* True when the level sensor sees water at its height */
+bool levelWet()
+{
+  return digitalRead(LEVEL_PIN) == LEVEL_WET;
 }
 
 /* ---------- Fill the growth tank through the capsule ---------- */
@@ -42,30 +37,28 @@ bool fillGrowthTank()
   unsigned long start = millis();
 
   if (estopPressed) return false;   // emergency stop: never start the pump
-  pumpOn(subPump);
+  pumpOn(fillPump);
 
-  while (digitalRead(LEVEL_PIN) != LEVEL_WET) {
+  while (!levelWet()) {
     if (millis() - start >= MAX_PUMP_TIME) {
-      pumpOff(subPump);
+      pumpOff(fillPump);
       Serial.println("ERROR: fill stopped by safety timer (tank never read full)");
       return false;
     }
     if (!waitMs(100)) {             // emergency stop
-      pumpOff(subPump);
+      pumpOff(fillPump);
       return false;
     }
   }
 
-  pumpOff(subPump);
+  pumpOff(fillPump);
   return true;
 }
 
 /* ---------- Soak with a countdown on the OLED ---------- */
 void soak()
 {
-  int secondsLeft;
-
-  for (secondsLeft = SOAK_TIME; secondsLeft > 0; secondsLeft--) {
+  for (int secondsLeft = SOAK_TIME_S; secondsLeft > 0; secondsLeft--) {
     showNumber("Soaking", secondsLeft);
     if (!waitMs(1000)) return;      // emergency stop
   }
@@ -79,16 +72,16 @@ bool returnToMixingTank()
   unsigned long start = millis();
 
   if (estopPressed) return false;   // emergency stop: never start the pump
-  pumpOn(diaPump);
+  pumpOn(returnPump);
 
-  while (digitalRead(LEVEL_PIN) == LEVEL_WET) {
+  while (levelWet()) {
     if (millis() - start >= MAX_PUMP_TIME) {
-      pumpOff(diaPump);
+      pumpOff(returnPump);
       Serial.println("ERROR: return stopped by safety timer (tank never read empty)");
       return false;
     }
     if (!waitMs(100)) {             // emergency stop
-      pumpOff(diaPump);
+      pumpOff(returnPump);
       return false;
     }
   }
@@ -97,7 +90,7 @@ bool returnToMixingTank()
   if (!waitMs(RETURN_EXTRA_MS)) {   // emergency stop (pump already off)
     return false;
   }
-  pumpOff(diaPump);
+  pumpOff(returnPump);
   return true;
 }
 
@@ -142,7 +135,7 @@ bool runCapsuleStage()
 
   /* first order model from Section 5.3: k = -ln(C_after / C_before) / t */
   if (cBefore > 0 && cAfter > 0) {
-    k = -log(cAfter / cBefore) / SOAK_TIME;
+    k = -log(cAfter / cBefore) / SOAK_TIME_S;
   } else {
     k = 0;
   }

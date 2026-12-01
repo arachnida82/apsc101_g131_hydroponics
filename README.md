@@ -1,1 +1,92 @@
-# Hydroponics
+# Team 131 – Automated Hydroponic Nutrient Balance System
+
+Arduino code for the APSC 101 Group 131 hydroponics project. It runs one full cycle:
+
+1. **Nutrients** – read TDS in the mixing tank, drop nutrient granules with the drum dispenser, mix, re-read, repeat until TDS is 75–175 ppm (snake plant: 50–200 ppm).
+2. **pH** – read pH, pump NaHCO₃ solution with the peristaltic pump if below 6.0, mix, re-read (never doses past 6.5).
+3. **Resin capsule** – pump the water through the DI resin capsule into the growth tank, soak 120 s, pump it back, and report the TDS drop.
+
+An **emergency stop** button ends the cycle in any stage. The OLED shows what is happening.
+
+## Opening it
+
+1. Install **Arduino IDE 2**.
+2. Open **`HydroponicsMain/HydroponicsMain.ino`**. Keep all the files together in the `HydroponicsMain` folder; Arduino needs the folder name to match the main file, and the other `.ino` files open as tabs.
+3. **Tools → Board → Arduino Mega or Mega 2560**, and pick the COM port.
+4. Install these libraries (**Sketch → Include Library → Manage Libraries**):
+   - **Adafruit Motor Shield library** (the **v1** one, provides `AFMotor.h`, not "V2")
+   - **Adafruit SSD1306**
+   - **Adafruit GFX Library**
+   - *Servo* is built in.
+5. Upload.
+
+## Using it
+
+After power-up or reset the OLED shows **Ready – Press START**. Nothing moves until you press **START** (pin 32) or type **`g`** in the Serial Monitor. That way, uploading code never fires the pumps on the bench.
+
+While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **test menu**:
+
+| Key | Does | Use it to |
+|---|---|---|
+| `1` | fill pump 3 s | measure its flow (mL ÷ 3) |
+| `2` | return pump 3 s | check it empties the growth tank |
+| `3` | pH pump 3 s | check flow (19 mL/min ≈ 0.95 mL in 3 s) |
+| `4` | mixer 5 s | check the stirrer spins |
+| `5` | one nutrient dose | weigh 10 doses → `DRUM_GRAMS_PER_DUMP` |
+| `t` | read TDS | check the probe |
+| `p` | read pH + volts | calibration volts → `V_NEUTRAL`, `V_ACIDIC` |
+| `l` | read level sensor | set `LEVEL_WET` (HIGH/LOW) |
+| `g` | start the cycle | |
+
+## Tuning
+
+**Every number lives in `HydroponicsMain/config.h`** and every pin in `pins.h`. The values marked `MEASURE` / `CALIBRATE` are best guesses. Do these before the demo:
+
+- `TANK_L`: litres of **water** in the mixing tank (about 0.090), not the container size.
+- `DRUM_GRAMS_PER_DUMP`: run `5` ten times onto a scale and divide by 10.
+- `DRUM_FILL_ANGLE` / `DRUM_DUMP_ANGLE`: the two servo angles where the drum pocket is under the hopper / over the outlet.
+- `PPM_PER_GPL`: ppm rise per g/L of your nutrient (dissolve a known amount and read TDS).
+- `V_NEUTRAL` / `V_ACIDIC`: pH volts in the pH 7.00 and 4.01 buffers.
+- `PH_DOSE_ML`: how much NaHCO₃ solution moves the pH by about 0.3.
+- `LEVEL_WET`: what `l` shows when the sensor's red LED is on.
+- `RETURN_EXTRA_MS`: how long the return pump needs to empty the tank after the water drops below the sensor.
+
+Two switches cover the two set-up choices:
+
+- `FILL_WITH_DIAPHRAGM = true`: the diaphragm pump (on the growth tank lid) fills the growth tank through the capsule, and the submersible pump (in the growth tank) returns the water. Set it to `false` if your tubing is the other way round.
+- `SERVO_IS_CONTINUOUS = false`: normal SG90 (0–180°) swinging the drum. Set it to `true` for a continuous-rotation servo turning an auger.
+
+## Wiring (Arduino Mega + Adafruit Motor Shield v1)
+
+| Part | Connection |
+|---|---|
+| Submersible pump (in growth tank) | shield **M1** |
+| Diaphragm pump (on growth tank lid) | shield **M2** |
+| Peristaltic pump (NaHCO₃) | shield **M3** |
+| Mixer DC motor (gearbox → magnetic stirrer) | shield **M4** |
+| SG90 dispenser servo | shield **SERVO_2** (pin 9) |
+| TDS board | **A2** |
+| pH board | **A3** |
+| Liquid level sensor (growth tank) | **pin 30** |
+| Emergency stop (normally-open, to GND) | **pin 2** |
+| Start button (normally-open, to GND) | **pin 32** |
+| OLED 128×64 I²C | **SDA 20, SCL 21**, 5V, GND |
+
+## Hardware notes
+
+- **Pump power:** the L293D shield is rated about **0.6 A per motor**. Power the motors from a separate supply on the shield's **EXT_PWR** terminal (remove the PWR jumper), not from USB. If a pump gets the chip hot, check its current.
+- **TDS and pH probes interfere** when both are in the tank: the TDS probe's signal throws off the pH reading. Keep them apart. For a clean fix, power the TDS board from a digital pin and set `TDS_POWER_PIN` in `pins.h`; the code then switches the TDS probe off whenever pH is read.
+- **Cycle time:** a normal run is about 5 minutes. The worst case (every retry used) is about 10 minutes, so shorten `MIX_TIME_MS` or `SOAK_TIME_S` if you get close to the 600 s limit.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `HydroponicsMain.ino` | stages, emergency stop, start button, OLED, TDS reading |
+| `ntr_disp.ino` | nutrient stage + drum dispenser / auger |
+| `ph.ino` | pH stage + NaHCO₃ dosing |
+| `resin_capsule.ino` | capsule stage: fill, soak, return, TDS drop |
+| `gearbox.ino` | gearbox model (worm → 40T, 10T → 50T = 200:1) + mixer control |
+| `test_menu.ino` | Serial Monitor test menu |
+| `config.h` | every value to tune |
+| `pins.h` | every pin |
