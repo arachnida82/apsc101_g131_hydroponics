@@ -8,7 +8,8 @@
     returnPump : growth tank -> mixing tank
       With FILL_WITH_DIAPHRAGM = true (the build): fill = diaphragm pump (M2, on the growth
       tank lid), return = submersible pump (M1, sitting in the growth tank).
-    TDS sensor on TDS_PIN (mixing tank), digital water level sensor on LEVEL_PIN (growth tank)
+    TDS sensor on TDS_PIN (mixing tank). No level sensor on the build (USE_LEVEL_SENSOR = false):
+      the fill runs for FILL_TIME_MS and the return for RETURN_TIME_MS.
     128x64 OLED on I2C (set up in the main file)
 
   runCapsuleStage() returns true when the stage finished, false if a pump safety timer fired
@@ -30,10 +31,33 @@ bool levelWet()
   return digitalRead(LEVEL_PIN) == LEVEL_WET;
 }
 
+/* Run a pump for a set time (no level sensor). Shows a countdown on the OLED.
+   Returns false if the emergency stop was pressed. */
+bool runPumpFor(AF_DCMotor &pump, const char label[], unsigned long ms)
+{
+  if (estopPressed) return false;   // emergency stop: never start the pump
+  pumpOn(pump);
+  unsigned long start = millis();
+  while (millis() - start < ms) {
+    showNumber(label, (ms - (millis() - start)) / 1000.0);
+    if (!waitMs(1000)) {            // emergency stop (pump already off)
+      pumpOff(pump);
+      return false;
+    }
+  }
+  pumpOff(pump);
+  return true;
+}
+
 /* ---------- Fill the growth tank through the capsule ---------- */
-/* Pumps until the level sensor sees water. Returns false if the safety timer fires first. */
+/* No level sensor: runs the fill pump for FILL_TIME_MS.
+   With a level sensor: pumps until it sees water (false if the safety timer fires first). */
 bool fillGrowthTank()
 {
+  if (!USE_LEVEL_SENSOR) {
+    return runPumpFor(fillPump, "Filling", FILL_TIME_MS);
+  }
+
   unsigned long start = millis();
 
   if (estopPressed) return false;   // emergency stop: never start the pump
@@ -65,10 +89,15 @@ void soak()
 }
 
 /* ---------- Return the water to the mixing tank ---------- */
-/* Pumps until the level sensor no longer sees water, then RETURN_EXTRA_MS more.
-   Returns false if the safety timer fires first. */
+/* No level sensor: runs the return pump for RETURN_TIME_MS.
+   With a level sensor: pumps until it no longer sees water, then RETURN_EXTRA_MS more
+   (false if the safety timer fires first). */
 bool returnToMixingTank()
 {
+  if (!USE_LEVEL_SENSOR) {
+    return runPumpFor(returnPump, "Returning", RETURN_TIME_MS);
+  }
+
   unsigned long start = millis();
 
   if (estopPressed) return false;   // emergency stop: never start the pump

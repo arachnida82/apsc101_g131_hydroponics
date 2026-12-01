@@ -35,7 +35,7 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 | `5` | one nutrient dose (one drum pocket) | weigh 10 doses → `DRUM_GRAMS_PER_DUMP` (or `DRUM_GRAMS_PER_TURN` for an FS90R) |
 | `t` | read TDS | check the probe |
 | `p` | read pH + volts | check the probe (should read ~7 in the pH 7 buffer; slope volts are already measured) |
-| `l` | read level sensor | set `LEVEL_WET` (HIGH/LOW) |
+| `r` | empty the growth tank | runs the return pump for `RETURN_TIME_MS` |
 | `g` | start the cycle | |
 
 ## Tuning
@@ -49,8 +49,8 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 - `PPM_PER_GPL`: ppm rise per g/L of your nutrient (dissolve a known amount and read TDS).
 - `V_NEUTRAL` / `V_ACIDIC`: pH volts in the pH 7.00 and 4.01 buffers.
 - `PH_DOSE_ML`: how much NaHCO₃ solution moves the pH by about 0.3.
-- `LEVEL_WET`: what `l` shows when the sensor's red LED is on.
-- `RETURN_EXTRA_MS`: how long the return pump needs to empty the tank after the water drops below the sensor.
+- `FILL_TIME_MS`: how long the fill pump runs. Run `1` (3 s) into a measuring cup: mL ÷ 3 = mL per second, then water to move ÷ that = seconds.
+- `RETURN_TIME_MS`: how long the return pump runs. Set it a little longer than the fill so the growth tank ends up empty (measure with `2`).
 
 Two switches cover the two set-up choices:
 
@@ -68,7 +68,7 @@ Two switches cover the two set-up choices:
 | SG90 drum dispenser servo | shield **SERVO_2** (pin 9) |
 | TDS board | **A2** |
 | pH board | **A3** |
-| Liquid level sensor (growth tank) | **pin 30** |
+| Liquid level sensor | not used (fill and return are timed; `USE_LEVEL_SENSOR = false`) |
 | Emergency stop (normally-open, to GND) | **pin 2** |
 | Start button (normally-open, to GND) | **pin 32** |
 | OLED 128×64 I²C | **SDA 20, SCL 21**, 5V, GND |

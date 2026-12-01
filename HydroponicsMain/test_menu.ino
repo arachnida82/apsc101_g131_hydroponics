@@ -7,9 +7,10 @@
     3  pH (peristaltic) pump for 3 s  (19 mL/min means ~0.95 mL in 3 s)
     4  mixer for 5 s
     5  one nutrient dose (one drum pocket: one turn, or one swing)
+    r  empty the growth tank: return pump for RETURN_TIME_MS
     t  read TDS (ppm)
     p  read pH (and the raw volts, for calibration)
-    l  read the level sensor (set LEVEL_WET in config.h from this)
+    l  read the level sensor (only if USE_LEVEL_SENSOR = true)
     g  start the full cycle (same as the START button)
     h  show this menu again
   The emergency stop works during every test.
@@ -20,8 +21,8 @@ void printTestMenu()
   Serial.println();
   Serial.println("=== Team 131 test menu (type a key, then Enter) ===");
   Serial.println(" 1 fill pump 3 s    2 return pump 3 s    3 pH pump 3 s");
-  Serial.println(" 4 mixer 5 s        5 one nutrient dose");
-  Serial.println(" t read TDS         p read pH + volts    l read level sensor");
+  Serial.println(" 4 mixer 5 s        5 one nutrient dose  r empty growth tank");
+  Serial.println(" t read TDS         p read pH + volts");
   Serial.println(" g START the cycle  h show this menu");
   Serial.println("==================================================");
 }
@@ -73,7 +74,17 @@ bool testMenuPoll()
       break;
     }
 
+    case 'r': case 'R':
+      Serial.println("  emptying the growth tank (return pump)");
+      runPumpFor(returnPump, "Emptying", RETURN_TIME_MS);
+      Serial.println("  done");
+      break;
+
     case 'l': case 'L':
+      if (!USE_LEVEL_SENSOR) {
+        Serial.println("  no level sensor in use (USE_LEVEL_SENSOR = false): fill and return are timed");
+        break;
+      }
       Serial.print("  level pin reads ");
       Serial.print(digitalRead(LEVEL_PIN) == HIGH ? "HIGH" : "LOW");
       Serial.println(levelWet() ? "  -> WET (water at sensor)" : "  -> DRY");

@@ -106,11 +106,21 @@ const float PH_SENSOR_MAX = 12.0;
 // false = submersible fills, diaphragm returns (the old code).
 const bool FILL_WITH_DIAPHRAGM = true;
 
-const int LEVEL_WET = HIGH;        // what LEVEL_PIN reads when the sensor's red LED is ON (water there).
+// The build has NO level sensor, so the fill and the return each run for a set time.
+// (true = stop the fill / return using a level sensor on LEVEL_PIN, settings below.)
+const bool USE_LEVEL_SENSOR = false;
+const unsigned long FILL_TIME_MS   = 24000UL;  // fill pump run time: water to move / fill flow.
+                                               // 60 mL at ~2.5 mL/s = 24 s. Test 1 runs 3 s: mL moved / 3 = mL/s  MEASURE
+const unsigned long RETURN_TIME_MS = 30000UL;  // return pump run time: a bit longer than the fill so the growth
+                                               // tank ends up empty. Test 2 runs 3 s: mL moved / 3 = mL/s  MEASURE
+
+// --- only used with a level sensor (USE_LEVEL_SENSOR = true) ---
+const int LEVEL_WET = HIGH;       // what LEVEL_PIN reads when the sensor's red LED is ON (water there).
                                    // Check with the test menu (l) and change to LOW if needed.
 const unsigned long RETURN_EXTRA_MS = 10000UL;  // keep returning this long after the water drops below the sensor  MEASURE
-const int SOAK_TIME_S = 120;       // soak time in seconds (Section 5.3)
 const unsigned long MAX_PUMP_TIME = 40000UL;    // safety stop for fill / return (60 mL at ~2.5 mL/s is ~25 s)
+
+const int SOAK_TIME_S = 120;       // soak time in seconds (Section 5.3)
 
 /* =====================================================================================
    Cycle time (limit is 600 s)
