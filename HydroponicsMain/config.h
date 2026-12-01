@@ -109,10 +109,10 @@ const bool FILL_WITH_DIAPHRAGM = true;
 // The build has NO level sensor, so the fill and the return each run for a set time.
 // (true = stop the fill / return using a level sensor on LEVEL_PIN, settings below.)
 const bool USE_LEVEL_SENSOR = false;
-const unsigned long FILL_TIME_MS   = 24000UL;  // fill pump run time: water to move / fill flow.
-                                               // 60 mL at ~2.5 mL/s = 24 s. Test 1 runs 3 s: mL moved / 3 = mL/s  MEASURE
-const unsigned long RETURN_TIME_MS = 30000UL;  // return pump run time: a bit longer than the fill so the growth
-                                               // tank ends up empty. Test 2 runs 3 s: mL moved / 3 = mL/s  MEASURE
+const unsigned long FILL_TIME_MS   = 4500UL;   // fill (diaphragm) runs 4.5 s: moves ~65 mL into the growth tank (team setting)
+                                               // Test 1 runs 3 s: mL moved / 3 = mL/s; 65 mL / that = seconds
+const unsigned long RETURN_TIME_MS = 7000UL;   // return (submersible) runs 7 s: a bit longer than the fill so the growth
+                                               // tank ends up empty. Test 2 runs 3 s: mL moved / 3 = mL/s  MEASURE once it runs
 
 // --- only used with a level sensor (USE_LEVEL_SENSOR = true) ---
 const int LEVEL_WET = HIGH;       // what LEVEL_PIN reads when the sensor's red LED is ON (water there).
