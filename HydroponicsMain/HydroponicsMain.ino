@@ -59,6 +59,8 @@ enum Stage { STAGE_READY, STAGE_NUTRIENTS, STAGE_PH, STAGE_CAPSULE, STAGE_DONE, 
 Stage stage = STAGE_READY;
 const char *faultStage = "";   // name of the stage that failed (shown on the OLED)
 bool readyShown = false;       // "Ready" screen drawn once, not every loop
+bool endShown = false;         // Done / FAULT / E-STOP screen drawn once, not every loop
+                               // (redrawing it every 2 s pushed the real error off the Serial Monitor)
 
 /* ---------- Emergency stop ---------- */
 volatile bool estopPressed = false;   // set by the button; stays true until the Arduino is reset
@@ -146,6 +148,7 @@ void enterFault(const char *where)
   allOff();
   faultStage = where;
   stage = STAGE_FAULT;
+  endShown = false;
   Serial.print("FAULT in stage: ");
   Serial.println(where);
 }
@@ -244,6 +247,7 @@ void loop()
   if (estopActive() && stage != STAGE_ESTOP) {
     allOff();
     stage = STAGE_ESTOP;
+    endShown = false;
     Serial.println("EMERGENCY STOP pressed - cycle terminated. Reset the Arduino to start again.");
   }
 
@@ -294,6 +298,7 @@ void loop()
       if (ok) {
         Serial.println("Capsule done -> cycle complete");
         stage = STAGE_DONE;
+        endShown = false;
       } else {
         enterFault("Capsule");
       }
@@ -301,20 +306,27 @@ void loop()
 
     case STAGE_DONE:
       allOff();
-      showMessage("Cycle", "complete");
-      waitMs(5000);
+      if (!endShown) {
+        showMessage("Cycle", "complete");
+        endShown = true;
+      }
       break;
 
     case STAGE_FAULT:
       allOff();
-      showMessage("FAULT", faultStage);
-      waitMs(2000);
+      if (!endShown) {
+        showMessage("FAULT", faultStage);
+        Serial.println("The line(s) above FAULT say why. Reset the Arduino to start again.");
+        endShown = true;
+      }
       break;
 
     case STAGE_ESTOP:
       allOff();
-      showMessage("E-STOP", "Press RST");
-      delay(2000);
+      if (!endShown) {
+        showMessage("E-STOP", "Press RST");
+        endShown = true;
+      }
       break;
   }
 }
