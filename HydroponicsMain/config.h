@@ -50,7 +50,7 @@ const float TDS_MAX_VALID = 2000.0;
 //         each turn drops one drum-pocket of nutrient.
 // false = normal SG90 (turns 0-180 degrees and holds an angle). Each dose = swing the drum
 //         from FILL to DUMP and back, which drops one drum-pocket of nutrient.
-const bool SERVO_IS_CONTINUOUS = true;
+const bool SERVO_IS_CONTINUOUS = false;   // confirmed by the team: normal SG90 swinging the drum 0-180
 
 const float PPM_PER_GPL   = 1000.0; // ppm rise per 1 g of nutrient per litre. 9 mg in 90 mL ~ +100 ppm.  CALIBRATE
 const float DOSE_FRACTION = 0.8;    // add 80% of the estimate each time to avoid overshoot
@@ -68,8 +68,10 @@ const int   STOP_US             = 1500;      // stopped (turn the screw under th
 const int   FWD_US              = 1700;      // forward, strong enough to avoid the weak zone near 1500
 
 // --- swinging drum (normal SG90, SERVO_IS_CONTINUOUS = false) ---
-const int   DRUM_FILL_ANGLE     = 10;    // pocket under the hopper (fills with granules)   CALIBRATE
-const int   DRUM_DUMP_ANGLE     = 170;   // pocket over the outlet (empties into the tank)   CALIBRATE
+const int   DRUM_FILL_ANGLE     = 0;     // pocket under the hopper (fills with granules)
+const int   DRUM_DUMP_ANGLE     = 180;   // pocket over the outlet (empties into the tank)
+                                         // (the drum swings the full 0-180; if the servo buzzes at
+                                         //  either end, move that angle in by 5)
 const unsigned long DRUM_MOVE_MS = 700;  // time for the servo to swing between the two
 const float DRUM_GRAMS_PER_DUMP = 0.010; // grams per swing: do 10 swings onto a scale, divide by 10   CALIBRATE
 const int   MAX_DUMPS_PER_DOSE  = 10;    // cap on swings in one dose
@@ -77,10 +79,10 @@ const int   MAX_DUMPS_PER_DOSE  = 10;    // cap on swings in one dose
 /* =====================================================================================
    pH (NaHCO3 solution, peristaltic pump on M3)
    ===================================================================================== */
-// Calibration: run pH_A-Calibration.ino in each buffer sachet and put YOUR volts here.
+// Two-point slope calibration, measured by the team in the pH 7.00 and 4.01 buffer sachets.
 // This sensor's voltage goes DOWN as pH goes UP, so V_ACIDIC > V_NEUTRAL (negative slope, expected).
-const float V_NEUTRAL  = 1.540;    // volts in pH 7.00 buffer   CALIBRATE
-const float V_ACIDIC   = 2.093;    // volts in pH 4.01 buffer   CALIBRATE
+const float V_NEUTRAL  = 1.540;    // volts in pH 7.00 buffer (measured)
+const float V_ACIDIC   = 2.093;    // volts in pH 4.01 buffer (measured)
 const float PH_NEUTRAL = 7.00;
 const float PH_ACIDIC  = 4.01;
 
