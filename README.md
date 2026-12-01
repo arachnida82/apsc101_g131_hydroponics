@@ -32,9 +32,9 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 | `2` | return pump 3 s | check it empties the growth tank |
 | `3` | pH pump 3 s | check flow (19 mL/min ≈ 0.95 mL in 3 s) |
 | `4` | mixer 5 s | check the stirrer spins |
-| `5` | one nutrient dose (one drum pocket) | weigh 10 doses → `DRUM_GRAMS_PER_TURN` (or `DRUM_GRAMS_PER_DUMP` for the SG90) |
+| `5` | one nutrient dose (one drum pocket) | weigh 10 doses → `DRUM_GRAMS_PER_DUMP` (or `DRUM_GRAMS_PER_TURN` for an FS90R) |
 | `t` | read TDS | check the probe |
-| `p` | read pH + volts | calibration volts → `V_NEUTRAL`, `V_ACIDIC` |
+| `p` | read pH + volts | check the probe (should read ~7 in the pH 7 buffer; slope volts are already measured) |
 | `l` | read level sensor | set `LEVEL_WET` (HIGH/LOW) |
 | `g` | start the cycle | |
 
@@ -45,7 +45,7 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 - `TANK_L`: litres of **water** in the mixing tank (about 0.090), not the container size.
 - `DRUM_GRAMS_PER_TURN`: run `5` ten times onto a scale and divide by 10. At boot the Serial Monitor prints how many ppm one pocket adds, and warns if one pocket is bigger than the whole TDS band.
 - `MS_PER_TURN`: how long the FS90R takes for exactly one drum turn at `FWD_US`.
-- `DRUM_FILL_ANGLE` / `DRUM_DUMP_ANGLE` (SG90 only): the two servo angles where the drum pocket is under the hopper / over the outlet.
+- `DRUM_FILL_ANGLE` / `DRUM_DUMP_ANGLE`: set to the drum's full 0° / 180° swing. If the servo buzzes at either end, move that angle in by 5.
 - `PPM_PER_GPL`: ppm rise per g/L of your nutrient (dissolve a known amount and read TDS).
 - `V_NEUTRAL` / `V_ACIDIC`: pH volts in the pH 7.00 and 4.01 buffers.
 - `PH_DOSE_ML`: how much NaHCO₃ solution moves the pH by about 0.3.
@@ -55,7 +55,7 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 Two switches cover the two set-up choices:
 
 - `FILL_WITH_DIAPHRAGM = true`: the diaphragm pump (on the growth tank lid) fills the growth tank through the capsule, and the submersible pump (in the growth tank) returns the water. Set it to `false` if your tubing is the other way round.
-- `SERVO_IS_CONTINUOUS = true`: FS90R continuous-rotation servo turning the drum whole turns. Set it to `false` for a normal SG90 (0–180°) swinging the drum.
+- `SERVO_IS_CONTINUOUS = false`: normal SG90 swinging the drum 0–180° (what the build uses). Set it to `true` for an FS90R continuous-rotation servo turning the drum whole turns.
 
 ## Wiring (Arduino Mega + Adafruit Motor Shield v1)
 
@@ -65,7 +65,7 @@ Two switches cover the two set-up choices:
 | Diaphragm pump (on growth tank lid) | shield **M2** |
 | Peristaltic pump (NaHCO₃) | shield **M3** |
 | Mixer DC motor (gearbox → magnetic stirrer) | shield **M4** |
-| FS90R drum dispenser servo | shield **SERVO_2** (pin 9) |
+| SG90 drum dispenser servo | shield **SERVO_2** (pin 9) |
 | TDS board | **A2** |
 | pH board | **A3** |
 | Liquid level sensor (growth tank) | **pin 30** |
