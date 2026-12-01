@@ -127,6 +127,11 @@ bool tdsLooksValid(float tds)
 // Returns true when TDS is within the target band, false if it never gets there.
 bool runNutrientStage()
 {
+    if (MIX_BEFORE_FIRST_READ) {
+        mixerRun(MIX_TIME_MS);                // stir (and settle) so the first reading is of mixed water
+        if (estopPressed) return false;       // emergency stop
+    }
+
     float tdsNow = readTDS();
     showNumber("Start TDS:", tdsNow);
     if (!waitMs(2000)) return false;          // emergency stop
