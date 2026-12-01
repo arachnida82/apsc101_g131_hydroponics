@@ -27,6 +27,9 @@ const float TANK_L = 0.090;   // litres of WATER in the mixing tank (not the con
 /* ---------- Mixing ---------- */
 const unsigned long MIX_TIME_MS = 20UL * 1000UL;  // 20 s of mixing after every dose (nutrients and pH)
 const unsigned long SETTLE_MS   = 5000UL;         // let the water go still after the motor stops, before probes are read
+// true = stage 1 and stage 2 each start with a mix (+ settle) BEFORE their first reading, so the
+// probes always read stirred water, even when nothing has been added yet. Adds ~25 s per stage.
+const bool MIX_BEFORE_FIRST_READ = true;
 
 /* =====================================================================================
    TDS

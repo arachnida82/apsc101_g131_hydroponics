@@ -58,6 +58,11 @@ bool runPhStage()
 {
   int pulses = 0;
 
+  if (MIX_BEFORE_FIRST_READ) {
+    mixerRun(MIX_TIME_MS);            // stir (and settle) so the nutrients are mixed in before pH is read
+    if (estopPressed) return false;   // emergency stop
+  }
+
   while (true) {
     if (estopPressed) return false;   // emergency stop
 
