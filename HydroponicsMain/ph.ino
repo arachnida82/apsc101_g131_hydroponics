@@ -27,10 +27,16 @@ float readVoltage()
 }
 
 // pH_tank = 7.00 + m * (V_tank - V_neutral)
-float readPH()
+float readPHRaw()
 {
   float v = readVoltage();
   return PH_NEUTRAL + slope_m * (v - V_NEUTRAL);
+}
+
+// Real pH plus the 2.0 start-point offset (0 unless ZERO_AT_START)
+float readPH()
+{
+  return readPHRaw() + phOffset;
 }
 
 // Pump time (ms) for one dose: half a dose when pH is already close to the band.

@@ -131,6 +131,7 @@ bool runNutrientStage()
         mixerRun(MIX_TIME_MS);                // stir (and settle) so the first reading is of mixed water
         if (estopPressed) return false;       // emergency stop
     }
+    zeroSensors();                            // 2.0: shift the start to START_TDS / START_PH
 
     float tdsNow = readTDS();
     showNumber("Start TDS:", tdsNow);

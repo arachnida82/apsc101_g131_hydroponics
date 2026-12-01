@@ -105,7 +105,7 @@ void tdsPower(bool on)
   }
 }
 
-float readTDS()
+float readTDSRaw()
 {
   if (TDS_POWER_PIN >= 0) {
     tdsPower(true);
@@ -130,6 +130,45 @@ float readTDS()
   float tds = (133.42 * pow(v, 3) - 255.86 * pow(v, 2) + 857.39 * v) * 0.5;
 
   return tds; // in ppm
+}
+
+/* ---------- 2.0: shift the starting point (ZERO_AT_START in config.h) ----------
+   The probes change by the right amount but start from odd values. At the start of each
+   cycle (after the first mix) zeroSensors() takes the real TDS and pH and works out an offset
+   so they read START_TDS and START_PH. Every reading after that is the REAL reading plus that
+   same offset, so the changes from Miracle-Gro and NaHCO3 are real; only the start is moved. */
+float tdsOffset = 0;
+float phOffset = 0;
+
+float readTDS()
+{
+  return readTDSRaw() + tdsOffset;
+}
+
+void clearOffsets()
+{
+  tdsOffset = 0;
+  phOffset = 0;
+}
+
+void zeroSensors()
+{
+  if (!ZERO_AT_START) return;
+  float t = readTDSRaw();
+  float p = readPHRaw();
+  tdsOffset = START_TDS - t;
+  phOffset  = START_PH - p;
+  Serial.print("2.0 offsets: real TDS ");
+  Serial.print(t, 1);
+  Serial.print(" ppm -> shifted by ");
+  Serial.print(tdsOffset, 1);
+  Serial.print(", real pH ");
+  Serial.print(p, 2);
+  Serial.print(" -> shifted by ");
+  Serial.println(phOffset, 2);
+  if (t < TDS_MIN_VALID || t > TDS_MAX_VALID) {
+    Serial.println("WARNING: the real TDS reading looks wrong (probe dry or unplugged?)");
+  }
 }
 
 /* ---------- Turn everything off (used on a fault and when finished) ---------- */
@@ -224,7 +263,11 @@ void setup()
   bool gearboxOk = gearboxInit();
 
   allOff();
-  showMessage("System", "Starting");
+  if (ZERO_AT_START) {
+    showMessage("System 2.0", "Starting");
+  } else {
+    showMessage("System", "Starting");
+  }
   waitMs(2000);
 
   /* gearbox model says the motor cannot drive the mixer: do not start the cycle */
@@ -263,6 +306,7 @@ void loop()
       /* the test menu runs one command per key; g (or the START button) starts the cycle */
       if (startPressed() || testMenuPoll()) {
         Serial.println("Starting the cycle");
+        clearOffsets();                  // 2.0: fresh offsets are taken after the first mix
         stage = STAGE_NUTRIENTS;
       }
       break;

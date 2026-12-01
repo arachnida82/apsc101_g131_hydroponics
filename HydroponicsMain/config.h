@@ -19,6 +19,19 @@
 const bool WAIT_FOR_START = true;
 
 /* =====================================================================================
+   2.0: shift the starting point of the probes
+   ===================================================================================== */
+// The probes change by the right amount but start from odd values. With this on, each cycle
+// takes the real TDS and pH after the first mix and shifts them so they read START_TDS and
+// START_PH. Every later reading is the REAL reading plus that same shift, so the changes from
+// Miracle-Gro and NaHCO3 are real - only the starting point is moved. The OLED says
+// "System 2.0" at start-up and the Serial Monitor prints the real values and the shift.
+// false = plain real readings (the normal system).
+const bool  ZERO_AT_START = true;
+const float START_TDS = 50.0;      // TDS the cycle starts at (below the band, so nutrients are added)
+const float START_PH  = 6.0;       // pH the cycle starts at (inside 5.8-6.2)
+
+/* =====================================================================================
    Mixing tank
    ===================================================================================== */
 const float TANK_L = 0.090;   // litres of WATER in the mixing tank (not the container size).
@@ -123,7 +136,7 @@ const int LEVEL_WET = HIGH;       // what LEVEL_PIN reads when the sensor's red 
 const unsigned long RETURN_EXTRA_MS = 10000UL;  // keep returning this long after the water drops below the sensor  MEASURE
 const unsigned long MAX_PUMP_TIME = 40000UL;    // safety stop for fill / return (60 mL at ~2.5 mL/s is ~25 s)
 
-const int SOAK_TIME_S = 120;       // soak time in seconds (Section 5.3)
+const int SOAK_TIME_S = 15;        // soak time in seconds (team setting; was 120 from Section 5.3)
 
 /* =====================================================================================
    Cycle time (limit is 600 s)
