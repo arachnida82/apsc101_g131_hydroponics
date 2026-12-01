@@ -86,13 +86,13 @@ const float V_ACIDIC   = 2.093;    // volts in pH 4.01 buffer (measured)
 const float PH_NEUTRAL = 7.00;
 const float PH_ACIDIC  = 4.01;
 
-const float PH_LOW_LIMIT = 6.0;    // spec is pH 6-7: below 6.0 -> dose
+const float PH_LOW_LIMIT = 5.8;    // team target band is pH 5.8-6.2: below 5.8 -> dose
 const float PH_MAX_SAFE  = 6.5;    // safety guide: never dose above 6.5
-const float PH_HIGH      = 7.0;    // above this, warn (NaHCO3 can only RAISE pH)
+const float PH_HIGH      = 6.2;    // top of the band: above this, warn (NaHCO3 can only RAISE pH)
 
 const float PH_PUMP_ML_S = 19.0 / 60.0;  // peristaltic pump measured at 19 mL/min at full speed
 const float PH_DOSE_ML   = 0.5;    // NaHCO3 per dose (~1.6 s of pumping)   CALIBRATE: how much moves pH by ~0.3?
-const float PH_NEAR_BAND = 0.3;    // within 0.3 of 6.0 -> use half a dose
+const float PH_NEAR_BAND = 0.3;    // within 0.3 of 5.8 -> use half a dose (so it doesnt jump past 6.2)
 const int   MAX_PH_PULSES = 6;     // give up if pH still isn't in range after this many doses
 const float PH_SENSOR_MIN = 2.0;   // readings outside this range mean the probe is faulty
 const float PH_SENSOR_MAX = 12.0;

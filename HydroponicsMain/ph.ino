@@ -71,13 +71,14 @@ bool runPhStage()
     }
 
     if (ph >= PH_LOW_LIMIT) {
-      // in range (or above) - stage finished. Dosing only ever happens below 6.0, and near
-      // the band it uses half doses, so it stops well short of the 6.5 safety limit.
+      // in range (or above) - stage finished. Dosing only ever happens below PH_LOW_LIMIT, and
+      // near the band it uses half doses, so it stops short of the 6.5 safety limit.
       if (ph > PH_MAX_SAFE && pulses > 0) {
         Serial.println("WARNING: pH went past 6.5 - make PH_DOSE_ML smaller");
       }
       if (ph > PH_HIGH) {
-        Serial.println("WARNING: pH above 7 - NaHCO3 can only raise pH, so nothing to dose");
+        Serial.print("WARNING: pH above "); Serial.print(PH_HIGH, 1);
+        Serial.println(" (top of the band) - NaHCO3 can only raise pH, so nothing to dose");
       }
       return waitMs(2000);
     }

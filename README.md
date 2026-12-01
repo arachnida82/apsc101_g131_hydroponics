@@ -3,7 +3,7 @@
 Arduino code for the APSC 101 Group 131 hydroponics project. It runs one full cycle:
 
 1. **Nutrients** – read TDS in the mixing tank, drop nutrient granules with the drum dispenser, mix, re-read, repeat until TDS is 150–250 ppm (target 200 ppm; snake plant: 50–200 ppm).
-2. **pH** – read pH, pump NaHCO₃ solution with the peristaltic pump if below 6.0, mix, re-read (never doses past 6.5).
+2. **pH** – read pH, pump NaHCO₃ solution with the peristaltic pump if below 5.8, mix, re-read, until it is in the 5.8–6.2 band (never doses past 6.5).
 3. **Resin capsule** – pump the water through the DI resin capsule into the growth tank, soak 120 s, pump it back, and report the TDS drop.
 
 An **emergency stop** button ends the cycle in any stage. The OLED shows what is happening.
