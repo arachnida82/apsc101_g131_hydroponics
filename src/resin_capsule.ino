@@ -4,9 +4,9 @@
   read C_before -> fill through capsule -> soak -> return -> read C_after -> calculate drop
 
   Hardware:
-    Submersible pump (mixing tank -> capsule -> growth tank) on SUB_PUMP_PIN
-    Diaphragm pump (growth tank -> mixing tank) on DIA_PUMP_PIN
-    TDS sensor on TDS_PIN, water level sensor on LEVEL_PIN   (all in pins.h)
+    Submersible pump (mixing tank -> capsule -> growth tank) on shield port M1 (subPump)
+    Diaphragm pump (growth tank -> mixing tank) on shield port M2 (diaPump)
+    TDS sensor on TDS_PIN, digital water level sensor on LEVEL_PIN   (all in pins.h)
     128x64 OLED on I2C (set up in the main file)
 
   runCapsuleStage() returns true when the stage finished, false if a pump safety timer fired
@@ -17,41 +17,46 @@
 #include <math.h>
 
 /* ---------- Constants ---------- */
-const int   FULL_LEVEL    = 500;    // level reading when the tank is full (calibrate) ( placeholder for now)
-const int   EMPTY_LEVEL   = 100;    // level reading when the tank is empty (calibrate) ( placeholder for now)
+/* FIX: the level sensor is digital (pin 30). It only tells "water at the sensor height" or not,
+   so there are no FULL/EMPTY numbers to calibrate any more.
+   Check with LL_Test.ino which value the sensor gives when its red LED is ON (water there),
+   and set LEVEL_WET to match (HIGH or LOW). */
+const int   LEVEL_WET     = HIGH;   // CHECK with LL_Test.ino
+/* After the water drops below the sensor, keep the return pump running this long
+   to empty what is left under the sensor. Set it from your diaphragm pump flow test. */
+const unsigned long RETURN_EXTRA_MS = 10000UL;  // CHECK
 const int   SOAK_TIME     = 120;    // soak time in seconds (Section 5.3)
 const unsigned long MAX_PUMP_TIME = 40000UL;  // safety stop in ms (65 mL at 2.5 mL/s is about 26 s)
 
 void capsuleInit()
 {
-  pinMode(SUB_PUMP_PIN, OUTPUT);
-  pinMode(DIA_PUMP_PIN, OUTPUT);
-  digitalWrite(SUB_PUMP_PIN, LOW);
-  digitalWrite(DIA_PUMP_PIN, LOW);
+  pinMode(LEVEL_PIN, INPUT);
+  pumpOff(subPump);   // FIX: pumps are on shield ports M1 and M2 (were digital pins)
+  pumpOff(diaPump);
 }
 
 /* ---------- Fill the growth tank through the capsule ---------- */
-/* Pumps until the level sensor reads full. Returns false if the safety timer fires first. */
+/* Pumps until the level sensor sees water. Returns false if the safety timer fires first. */
 bool fillGrowthTank()
 {
   unsigned long start = millis();
 
   if (estopPressed) return false;   // emergency stop: never start the pump
-  digitalWrite(SUB_PUMP_PIN, HIGH);
+  pumpOn(subPump);
 
-  while (analogRead(LEVEL_PIN) < FULL_LEVEL) {
+  while (digitalRead(LEVEL_PIN) != LEVEL_WET) {
     if (millis() - start >= MAX_PUMP_TIME) {
-      digitalWrite(SUB_PUMP_PIN, LOW);
+      pumpOff(subPump);
       Serial.println("ERROR: fill stopped by safety timer (tank never read full)");
       return false;
     }
     if (!waitMs(100)) {             // emergency stop
-      digitalWrite(SUB_PUMP_PIN, LOW);
+      pumpOff(subPump);
       return false;
     }
   }
 
-  digitalWrite(SUB_PUMP_PIN, LOW);
+  pumpOff(subPump);
   return true;
 }
 
@@ -67,27 +72,32 @@ void soak()
 }
 
 /* ---------- Return the water to the mixing tank ---------- */
-/* Pumps until the level sensor reads empty. Returns false if the safety timer fires first. */
+/* Pumps until the level sensor no longer sees water, then RETURN_EXTRA_MS more.
+   Returns false if the safety timer fires first. */
 bool returnToMixingTank()
 {
   unsigned long start = millis();
 
   if (estopPressed) return false;   // emergency stop: never start the pump
-  digitalWrite(DIA_PUMP_PIN, HIGH);
+  pumpOn(diaPump);
 
-  while (analogRead(LEVEL_PIN) > EMPTY_LEVEL) {
+  while (digitalRead(LEVEL_PIN) == LEVEL_WET) {
     if (millis() - start >= MAX_PUMP_TIME) {
-      digitalWrite(DIA_PUMP_PIN, LOW);
+      pumpOff(diaPump);
       Serial.println("ERROR: return stopped by safety timer (tank never read empty)");
       return false;
     }
     if (!waitMs(100)) {             // emergency stop
-      digitalWrite(DIA_PUMP_PIN, LOW);
+      pumpOff(diaPump);
       return false;
     }
   }
 
-  digitalWrite(DIA_PUMP_PIN, LOW);
+  /* water is now below the sensor: pump the rest out */
+  if (!waitMs(RETURN_EXTRA_MS)) {   // emergency stop (pump already off)
+    return false;
+  }
+  pumpOff(diaPump);
   return true;
 }
 

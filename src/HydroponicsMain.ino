@@ -9,8 +9,8 @@
                      then nutrients and pH call mixerRun() for each mixing period.
 
   Emergency stop: pressing the button on ESTOP_PIN ends the cycle in ANY stage.
-    - the pumps switch off the instant it is pressed (interrupt)
-    - every wait uses waitMs() instead of delay(), which stops the mixer and auger
+    - the button sets a flag the instant it is pressed (interrupt)
+    - every wait uses waitMs() instead of delay(), which stops the pumps, mixer and auger
       and returns false as soon as the button is pressed
     - each stage then returns, and loop() switches to STAGE_ESTOP
     - the system stays stopped until the Arduino is reset
@@ -22,8 +22,27 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include <AFMotor.h>
 #include "pins.h"
 #include "config.h"
+
+/* ---------- Pumps (FIX: they are on the motor shield ports, so they are AF_DCMotor objects) ---------- */
+AF_DCMotor subPump(SUB_PUMP_PORT);   // M1 submersible
+AF_DCMotor diaPump(DIA_PUMP_PORT);   // M2 diaphragm
+AF_DCMotor phPump(PH_PUMP_PORT);     // M3 peristaltic
+
+/* Turn a pump on at full power / off.
+   If a pump pushes water the wrong way, swap its two wires on the shield. */
+void pumpOn(AF_DCMotor &pump)
+{
+  pump.setSpeed(255);
+  pump.run(FORWARD);
+}
+
+void pumpOff(AF_DCMotor &pump)
+{
+  pump.run(RELEASE);
+}
 
 /* ---------- Shared OLED (128x64, I2C 0x3C) ---------- */
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
@@ -95,9 +114,9 @@ float readTDS()
 /* ---------- Turn everything off (used on a fault and when finished) ---------- */
 void allOff()
 {
-  digitalWrite(PH_PUMP_PIN, LOW);
-  digitalWrite(SUB_PUMP_PIN, LOW);
-  digitalWrite(DIA_PUMP_PIN, LOW);
+  pumpOff(phPump);
+  pumpOff(subPump);
+  pumpOff(diaPump);
   augerStop();   // ntr_dis.ino
   mixerStop();   // gearbox.ino
 }
@@ -115,14 +134,12 @@ void enterFault(const char *where)
 /* ---------- Emergency stop button ---------- */
 
 /* Runs the instant the button is pressed (interrupt on ESTOP_PIN).
-   Pumps are plain pins, so they are switched off right here. The mixer and auger
-   are stopped a moment later by waitMs() (their libraries are not safe to call here). */
+   It only sets the flag. The pumps, mixer and auger are all on the motor shield / servo
+   library, which is not safe to use inside an interrupt, so waitMs() switches them all
+   off within a few milliseconds instead. */
 void estopISR()
 {
   estopPressed = true;
-  digitalWrite(PH_PUMP_PIN, LOW);
-  digitalWrite(SUB_PUMP_PIN, LOW);
-  digitalWrite(DIA_PUMP_PIN, LOW);
 }
 
 /* True once the button has been pressed. Also reads the pin directly,

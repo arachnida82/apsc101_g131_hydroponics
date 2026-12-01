@@ -7,7 +7,7 @@
 // !! Every value marked CONFIG must be replaced with your real value !!
 //
 // Changes from the standalone sketch (so the lead can see what moved):
-//   - pins now come from pins.h (PUMP_PIN is now PH_PUMP_PIN, PH_SENSOR_PIN is in pins.h)
+//   - pins now come from pins.h (pH pump is now phPump on shield port M3, PH_SENSOR_PIN is in pins.h)
 //   - TANK_VOLUME_L removed: uses TANK_L from config.h
 //   - MIX_TIME_MS removed: uses the shared 10 minute MIX_TIME_MS from config.h, run with mixerRun()
 //   - setup() is now phInit(); loop() is now runPhStage(), which RETURNS instead of looping forever
@@ -81,8 +81,7 @@ unsigned long calcPulseMs(float currentPH) {
 }
 
 void phInit() {
-  pinMode(PH_PUMP_PIN, OUTPUT);
-  digitalWrite(PH_PUMP_PIN, LOW);
+  pumpOff(phPump);   // FIX: peristaltic pump is on shield port M3 (was a digital pin)
 
   // m = (7.00 - 4.01) / (V_neutral - V_acidic)
   slope_m = (PH_NEUTRAL - PH_ACIDIC) / (V_NEUTRAL - V_ACIDIC);
@@ -125,9 +124,9 @@ bool runPhStage() {
     if (pulseMs > 0) {
       if (estopPressed) return false; // emergency stop: never start the pump
       showMessage("Dosing", "NaHCO3");
-      digitalWrite(PH_PUMP_PIN, HIGH);
+      pumpOn(phPump);
       waitMs(pulseMs);                // returns early (pump already off) on emergency stop
-      digitalWrite(PH_PUMP_PIN, LOW);
+      pumpOff(phPump);
       pulsesInRow++;
     }
 

@@ -2,24 +2,29 @@
 
 #define PINS_H
 
-/* Analog inputs */
-const int TDS_PIN         = A1;   // TDS probe (shared by nutrient and capsule stages)
-const int PH_SENSOR_PIN   = A3;   // pH sensor board (matches the course sketch)
-const int LEVEL_PIN       = A2;   // growth tank water level sensor
+/* Wiring follows the APSC 101 Phase 1 Hardware Setup guide. */
 
-/* Digital outputs */
-const int AUGER_PIN       = 9;    // SG90 auger servo, shield servo header
-const int PH_PUMP_PIN     = 22;   // NaHCO3 dosing pump (relay / MOSFET)
-const int SUB_PUMP_PIN    = 23;   // submersible pump: mixing tank -> capsule -> growth tank
-const int DIA_PUMP_PIN    = 24;   // diaphragm pump: growth tank -> mixing tank
+/* Analog inputs */
+const int TDS_PIN         = A2;   // TDS probe (FIX: was A1; hardware guide and test code use A2)
+const int PH_SENSOR_PIN   = A3;   // pH sensor board (matches the course sketch)
+
+/* Digital input */
+const int LEVEL_PIN       = 30;   // FIX: liquid level sensor is DIGITAL pin 30 (IO2, green wire), not analog A2.
+                                  // It only says "water at the sensor height" or "no water there".
+
+/* Servo */
+const int AUGER_PIN       = 9;    // SG90 auger servo on the shield's SERVO_2 header (= pin 9)
+
+/* Motor shield ports (FIX: the pumps are wired to the shield's M ports, not to pins 22/23/24,
+   so they must be driven with AF_DCMotor like the mixer motor) */
+const int SUB_PUMP_PORT    = 1;   // submersible pump on M1: mixing tank -> capsule -> growth tank
+const int DIA_PUMP_PORT    = 2;   // diaphragm pump on M2: growth tank -> mixing tank
+const int PH_PUMP_PORT     = 3;   // peristaltic pump on M3: NaHCO3 (pH) dosing
+const int MIXER_MOTOR_PORT = 4;   // mixer DC motor on M4
 
 /* Emergency stop button: wire pin -> button -> GND (uses the internal pull-up).
-   Pin 2 has an interrupt so the pumps cut out instantly; any other pin still works
-   because the button is also checked constantly, just without the instant pump cut. */
+   Use a normally-OPEN button: a normally-closed one reads as "pressed" all the time. */
 const int ESTOP_PIN       = 2;
-
-/* Motor shield */
-const int MIXER_MOTOR_PORT = 1;   // mixer DC motor on shield port M1
 
 /* OLED */
 const int OLED_SDA = 20;
