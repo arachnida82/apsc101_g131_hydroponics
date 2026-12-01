@@ -1,0 +1,93 @@
+/*
+  Serial Monitor test menu (works while the OLED shows "Ready", before the cycle starts).
+
+  Open Tools > Serial Monitor at 9600 baud, type one key and press Enter:
+    1  fill pump for 3 s          (measure mL moved -> flow rate)
+    2  return pump for 3 s
+    3  pH (peristaltic) pump for 3 s  (19 mL/min means ~0.95 mL in 3 s)
+    4  mixer for 5 s
+    5  one nutrient dose (one drum swing, or 1 s of auger)
+    t  read TDS (ppm)
+    p  read pH (and the raw volts, for calibration)
+    l  read the level sensor (set LEVEL_WET in config.h from this)
+    g  start the full cycle (same as the START button)
+    h  show this menu again
+  The emergency stop works during every test.
+*/
+
+void printTestMenu()
+{
+  Serial.println();
+  Serial.println("=== Team 131 test menu (type a key, then Enter) ===");
+  Serial.println(" 1 fill pump 3 s    2 return pump 3 s    3 pH pump 3 s");
+  Serial.println(" 4 mixer 5 s        5 one nutrient dose");
+  Serial.println(" t read TDS         p read pH + volts    l read level sensor");
+  Serial.println(" g START the cycle  h show this menu");
+  Serial.println("==================================================");
+}
+
+void testPump(AF_DCMotor &pump, const char name[])
+{
+  showMessage("Test", name);
+  pumpOn(pump);
+  waitMs(3000);
+  pumpOff(pump);
+  Serial.println("  done (3 s). mL moved / 3 = mL per second");
+}
+
+/* Handles one key from the Serial Monitor. Returns true when g was typed (start the cycle). */
+bool testMenuPoll()
+{
+  if (Serial.available() == 0) return false;
+  char c = Serial.read();
+
+  switch (c) {
+    case 'g': case 'G':
+      return true;
+
+    case '1': testPump(fillPump, "Fill pump"); break;
+    case '2': testPump(returnPump, "Return pmp"); break;
+    case '3': testPump(phPump, "pH pump"); break;
+
+    case '4':
+      Serial.println("  mixer 5 s");
+      mixerRun(5000);
+      break;
+
+    case '5':
+      showMessage("Test", "Dose");
+      dispenseOnce();
+      Serial.println("  one dose done");
+      break;
+
+    case 't': case 'T':
+      showNumber("TDS:", readTDS());
+      break;
+
+    case 'p': case 'P': {
+      float v = readVoltage();
+      float ph = PH_NEUTRAL + slope_m * (v - V_NEUTRAL);
+      Serial.print("  pH volts: ");
+      Serial.println(v, 3);
+      showNumber("pH:", ph);
+      break;
+    }
+
+    case 'l': case 'L':
+      Serial.print("  level pin reads ");
+      Serial.print(digitalRead(LEVEL_PIN) == HIGH ? "HIGH" : "LOW");
+      Serial.println(levelWet() ? "  -> WET (water at sensor)" : "  -> DRY");
+      break;
+
+    case 'h': case 'H': case '?':
+      printTestMenu();
+      break;
+
+    default:
+      break;   // Enter / newline / anything else: ignore
+  }
+
+  /* back to the Ready screen after any test */
+  readyShown = false;
+  return false;
+}
