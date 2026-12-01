@@ -1,15 +1,17 @@
 /*
- * Nutrient Dispenser (drum dispenser v5 + SG90, integrated version)
+ * Nutrient Dispenser (drum dispenser, integrated version)
  *
  * What it does (runNutrientStage):
- *   1. Reads the TDS of the mixing tank.
+ *   1. Reads the TDS of the mixing tank. A reading outside TDS_MIN_VALID..TDS_MAX_VALID
+ *      (probe dry, unplugged or noisy) stops the stage without adding any nutrient.
  *   2. If TDS is below the target band, works out how many grams of nutrient to add and
- *      dispenses them:
- *        - normal SG90 (SERVO_IS_CONTINUOUS = false): swings the drum FILL -> DUMP -> FILL
- *          once per DRUM_GRAMS_PER_DUMP grams (each swing drops one drum pocket)
- *        - continuous servo (true): turns the auger for a set time, then reverses 1/4 turn
+ *      drops them one drum pocket at a time:
+ *        - FS90R continuous servo (SERVO_IS_CONTINUOUS = true): turns the drum once per
+ *          DRUM_GRAMS_PER_TURN grams, pausing between turns so the pocket refills
+ *        - normal SG90 (false): swings the drum FILL -> DUMP -> FILL once per
+ *          DRUM_GRAMS_PER_DUMP grams
  *   3. Runs the mixer for MIX_TIME_MS, re-reads TDS, and repeats until in the band.
- *      If TDS didn't rise (jam / empty bottle) it tries again, but gives up after
+ *      If TDS didn't rise (jam / empty hopper) it tries again, but gives up after
  *      MAX_NUTRIENT_ATTEMPTS and returns false.
  *
  * All the numbers are in config.h. Shared things used here: readTDS(), showMessage(),
@@ -20,6 +22,18 @@
 
 Servo dispenser;
 
+// Grams in one drum pocket, for the servo type in use
+float gramsPerPocket()
+{
+    return SERVO_IS_CONTINUOUS ? DRUM_GRAMS_PER_TURN : DRUM_GRAMS_PER_DUMP;
+}
+
+// Most pockets allowed in one dose, for the servo type in use
+int maxPocketsPerDose()
+{
+    return SERVO_IS_CONTINUOUS ? MAX_TURNS_PER_DOSE : MAX_DUMPS_PER_DOSE;
+}
+
 void nutrientsInit()
 {
     dispenser.attach(AUGER_PIN);
@@ -28,18 +42,39 @@ void nutrientsInit()
     } else {
         dispenser.write(DRUM_FILL_ANGLE);    // pocket under the hopper, ready to fill
     }
+
+    // One pocket is the smallest dose possible. Warn if it alone jumps past the whole band.
+    float ppmPerPocket = gramsPerPocket() / TANK_L * PPM_PER_GPL;
+    Serial.print("One drum pocket adds about ");
+    Serial.print(ppmPerPocket, 0);
+    Serial.println(" ppm");
+    if (ppmPerPocket > 2.0 * TDS_TOL) {
+        Serial.println("WARNING: one pocket is bigger than the whole TDS band, so dosing will overshoot.");
+        Serial.println("         Check the grams per pocket, TANK_L and PPM_PER_GPL in config.h");
+    }
 }
 
 // Stop the dispenser (also called by allOff() in the main file).
 // A normal SG90 just holds where it is; a continuous servo is told to stop turning.
-void augerStop()
+void dispenserStop()
 {
     if (SERVO_IS_CONTINUOUS) {
         dispenser.writeMicroseconds(STOP_US);
     }
 }
 
-// One drum swing: FILL -> DUMP (pocket empties) -> back to FILL (pocket refills).
+// FS90R: one full drum turn (drops one pocket), then a pause so the pocket refills.
+// Returns false if the emergency stop was pressed.
+bool drumTurn()
+{
+    if (estopPressed) return false;
+    dispenser.writeMicroseconds(FWD_US);
+    bool ok = waitMs(MS_PER_TURN);
+    dispenserStop();
+    return ok && waitMs(TURN_PAUSE_MS);
+}
+
+// SG90: one drum swing FILL -> DUMP (pocket empties) -> back to FILL (pocket refills).
 // Returns false if the emergency stop was pressed.
 bool drumDump()
 {
@@ -50,46 +85,43 @@ bool drumDump()
     return waitMs(DRUM_MOVE_MS);
 }
 
-// Continuous auger: turn forward for `ms`, then pull back 1/4 turn so grains don't dribble.
-void augerTurn(unsigned long ms)
+// Drop one pocket of nutrient. Returns false if the emergency stop was pressed.
+bool dispensePocket()
 {
-    if (estopPressed) return;
-    dispenser.writeMicroseconds(FWD_US);
-    if (waitMs(ms)) {
-        dispenser.writeMicroseconds(REV_US);   // anti-leak
-        waitMs(QUARTER_MS);
-    }
-    augerStop();
+    return SERVO_IS_CONTINUOUS ? drumTurn() : drumDump();
 }
 
-// Dispense roughly `grams` of nutrient.
+// Dispense roughly `grams` of nutrient, in whole pockets.
 void dispenseGrams(float grams)
 {
     if (estopPressed) return;
 
-    if (SERVO_IS_CONTINUOUS) {
-        augerTurn((unsigned long)(grams * MS_PER_GRAM));
-        return;
-    }
+    int pockets = (int)ceil(grams / gramsPerPocket());
+    if (pockets < 1) pockets = 1;
+    if (pockets > maxPocketsPerDose()) pockets = maxPocketsPerDose();
 
-    int dumps = (int)ceil(grams / DRUM_GRAMS_PER_DUMP);
-    if (dumps < 1) dumps = 1;
-    if (dumps > MAX_DUMPS_PER_DOSE) dumps = MAX_DUMPS_PER_DOSE;
-    Serial.print("Drum swings: ");
-    Serial.println(dumps);
-    for (int i = 0; i < dumps; i++) {
-        if (!drumDump()) return;              // emergency stop
+    Serial.print(SERVO_IS_CONTINUOUS ? "Drum turns: " : "Drum swings: ");
+    Serial.println(pockets);
+    for (int i = 0; i < pockets; i++) {
+        if (!dispensePocket()) return;       // emergency stop
     }
 }
 
-// One test dose (used by the Serial test menu): one drum swing, or 1 s of auger.
+// One test dose (used by the Serial test menu): one drum pocket.
 void dispenseOnce()
 {
-    if (SERVO_IS_CONTINUOUS) {
-        augerTurn(1000);
-    } else {
-        drumDump();
-    }
+    dispensePocket();
+}
+
+// A dry, unplugged or noisy probe gives readings outside this range: never dose on those.
+bool tdsLooksValid(float tds)
+{
+    if (tds >= TDS_MIN_VALID && tds <= TDS_MAX_VALID) return true;
+
+    Serial.println("ERROR: TDS reading looks wrong (probe dry, unplugged or noisy) - no nutrients added");
+    showMessage("TDS", "bad read");
+    waitMs(2000);
+    return false;
 }
 
 // Returns true when TDS is within the target band, false if it never gets there.
@@ -98,6 +130,7 @@ bool runNutrientStage()
     float tdsNow = readTDS();
     showNumber("Start TDS:", tdsNow);
     if (!waitMs(2000)) return false;          // emergency stop
+    if (!tdsLooksValid(tdsNow)) return false;
 
     if (tdsNow > TDS_TARGET + TDS_TOL) {
         // Nutrients can't be taken out here - the resin capsule stage lowers TDS.
@@ -110,7 +143,7 @@ bool runNutrientStage()
         if (estopPressed) return false;       // emergency stop
 
         if (attempts >= MAX_NUTRIENT_ATTEMPTS) {
-            Serial.println("ERROR: TDS not reaching target after max doses (jam or empty bottle?)");
+            Serial.println("ERROR: TDS not reaching target after max doses (jam or empty hopper?)");
             return false;
         }
         attempts++;
@@ -123,18 +156,14 @@ bool runNutrientStage()
         showMessage("Dosing", "nutrients");
         dispenseGrams(grams);
 
-        mixerRun(MIX_TIME_MS);                // mix and dissolve (20 s), then let the water settle
+        mixerRun(MIX_TIME_MS);                // mix and dissolve, then let the water settle
         float tdsNew = readTDS();
         showNumber("TDS:", tdsNew);
+        if (estopPressed) return false;       // emergency stop
+        if (!tdsLooksValid(tdsNew)) return false;
 
-        if (tdsNew - tdsNow < MIN_RISE_PPM && !estopPressed) {
-            Serial.println("No rise - nothing came out? Retrying");
-            if (SERVO_IS_CONTINUOUS) {
-                // back the auger off half a turn to clear a jam
-                dispenser.writeMicroseconds(REV_US);
-                waitMs(2 * QUARTER_MS);
-                augerStop();
-            }
+        if (tdsNew - tdsNow < MIN_RISE_PPM) {
+            Serial.println("No rise - nothing came out? (jam or empty hopper) Retrying");
         }
         tdsNow = tdsNew;
     }

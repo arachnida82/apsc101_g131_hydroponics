@@ -6,7 +6,7 @@
     2  return pump for 3 s
     3  pH (peristaltic) pump for 3 s  (19 mL/min means ~0.95 mL in 3 s)
     4  mixer for 5 s
-    5  one nutrient dose (one drum swing, or 1 s of auger)
+    5  one nutrient dose (one drum pocket: one turn, or one swing)
     t  read TDS (ppm)
     p  read pH (and the raw volts, for calibration)
     l  read the level sensor (set LEVEL_WET in config.h from this)

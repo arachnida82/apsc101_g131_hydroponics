@@ -2,7 +2,7 @@
 
 Arduino code for the APSC 101 Group 131 hydroponics project. It runs one full cycle:
 
-1. **Nutrients** – read TDS in the mixing tank, drop nutrient granules with the drum dispenser, mix, re-read, repeat until TDS is 75–175 ppm (snake plant: 50–200 ppm).
+1. **Nutrients** – read TDS in the mixing tank, drop nutrient granules with the drum dispenser, mix, re-read, repeat until TDS is 150–250 ppm (target 200 ppm; snake plant: 50–200 ppm).
 2. **pH** – read pH, pump NaHCO₃ solution with the peristaltic pump if below 6.0, mix, re-read (never doses past 6.5).
 3. **Resin capsule** – pump the water through the DI resin capsule into the growth tank, soak 120 s, pump it back, and report the TDS drop.
 
@@ -32,7 +32,7 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 | `2` | return pump 3 s | check it empties the growth tank |
 | `3` | pH pump 3 s | check flow (19 mL/min ≈ 0.95 mL in 3 s) |
 | `4` | mixer 5 s | check the stirrer spins |
-| `5` | one nutrient dose | weigh 10 doses → `DRUM_GRAMS_PER_DUMP` |
+| `5` | one nutrient dose (one drum pocket) | weigh 10 doses → `DRUM_GRAMS_PER_TURN` (or `DRUM_GRAMS_PER_DUMP` for the SG90) |
 | `t` | read TDS | check the probe |
 | `p` | read pH + volts | calibration volts → `V_NEUTRAL`, `V_ACIDIC` |
 | `l` | read level sensor | set `LEVEL_WET` (HIGH/LOW) |
@@ -43,8 +43,9 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 **Every number lives in `HydroponicsMain/config.h`** and every pin in `pins.h`. The values marked `MEASURE` / `CALIBRATE` are best guesses. Do these before the demo:
 
 - `TANK_L`: litres of **water** in the mixing tank (about 0.090), not the container size.
-- `DRUM_GRAMS_PER_DUMP`: run `5` ten times onto a scale and divide by 10.
-- `DRUM_FILL_ANGLE` / `DRUM_DUMP_ANGLE`: the two servo angles where the drum pocket is under the hopper / over the outlet.
+- `DRUM_GRAMS_PER_TURN`: run `5` ten times onto a scale and divide by 10. At boot the Serial Monitor prints how many ppm one pocket adds, and warns if one pocket is bigger than the whole TDS band.
+- `MS_PER_TURN`: how long the FS90R takes for exactly one drum turn at `FWD_US`.
+- `DRUM_FILL_ANGLE` / `DRUM_DUMP_ANGLE` (SG90 only): the two servo angles where the drum pocket is under the hopper / over the outlet.
 - `PPM_PER_GPL`: ppm rise per g/L of your nutrient (dissolve a known amount and read TDS).
 - `V_NEUTRAL` / `V_ACIDIC`: pH volts in the pH 7.00 and 4.01 buffers.
 - `PH_DOSE_ML`: how much NaHCO₃ solution moves the pH by about 0.3.
@@ -54,7 +55,7 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 Two switches cover the two set-up choices:
 
 - `FILL_WITH_DIAPHRAGM = true`: the diaphragm pump (on the growth tank lid) fills the growth tank through the capsule, and the submersible pump (in the growth tank) returns the water. Set it to `false` if your tubing is the other way round.
-- `SERVO_IS_CONTINUOUS = false`: normal SG90 (0–180°) swinging the drum. Set it to `true` for a continuous-rotation servo turning an auger.
+- `SERVO_IS_CONTINUOUS = true`: FS90R continuous-rotation servo turning the drum whole turns. Set it to `false` for a normal SG90 (0–180°) swinging the drum.
 
 ## Wiring (Arduino Mega + Adafruit Motor Shield v1)
 
@@ -64,7 +65,7 @@ Two switches cover the two set-up choices:
 | Diaphragm pump (on growth tank lid) | shield **M2** |
 | Peristaltic pump (NaHCO₃) | shield **M3** |
 | Mixer DC motor (gearbox → magnetic stirrer) | shield **M4** |
-| SG90 dispenser servo | shield **SERVO_2** (pin 9) |
+| FS90R drum dispenser servo | shield **SERVO_2** (pin 9) |
 | TDS board | **A2** |
 | pH board | **A3** |
 | Liquid level sensor (growth tank) | **pin 30** |
@@ -83,7 +84,7 @@ Two switches cover the two set-up choices:
 | File | What it does |
 |---|---|
 | `HydroponicsMain.ino` | stages, emergency stop, start button, OLED, TDS reading |
-| `ntr_disp.ino` | nutrient stage + drum dispenser / auger |
+| `ntr_disp.ino` | nutrient stage + drum dispenser |
 | `ph.ino` | pH stage + NaHCO₃ dosing |
 | `resin_capsule.ino` | capsule stage: fill, soak, return, TDS drop |
 | `gearbox.ino` | gearbox model (worm → 40T, 10T → 50T = 200:1) + mixer control |

@@ -136,7 +136,7 @@ void allOff()
   pumpOff(phPump);
   pumpOff(subPump);
   pumpOff(diaPump);
-  augerStop();   // ntr_disp.ino
+  dispenserStop();   // ntr_disp.ino
   mixerStop();   // gearbox.ino
 }
 
