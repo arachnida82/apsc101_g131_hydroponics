@@ -22,8 +22,9 @@ const int MIXER_MOTOR_PORT = 4;   // mixer DC motor on M4
 // Which of the two does the filling / returning is set by FILL_WITH_DIAPHRAGM in config.h.
 
 /* Buttons: wire pin -> button -> GND (internal pull-ups are used). Use normally-OPEN buttons. */
-const int ESTOP_PIN       = 2;    // emergency stop (interrupt pin)
-const int START_PIN       = 32;   // start button. Not wired yet? Type g in the Serial Monitor instead.
+const int ESTOP_PIN       = 2;    // optional separate emergency stop button (interrupt pin); not wired on the build
+const int START_PIN       = A1;   // START / STOP button on the breadboard (other leg to GND): press on Ready =
+                                  // start, press during a cycle = stop, press after a stop = back to Ready
 
 /* Optional: power the TDS board from a digital pin so it can be switched OFF while pH is read
    (the TDS probe's signal disturbs the pH probe when both are in the same tank).
