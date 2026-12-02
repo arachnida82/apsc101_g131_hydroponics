@@ -23,7 +23,8 @@ const int MIXER_MOTOR_PORT = 4;   // mixer DC motor on M4
 
 /* Buttons: wire pin -> button -> GND (internal pull-ups are used). Use normally-OPEN buttons. */
 const int ESTOP_PIN       = 2;    // optional separate emergency stop button (interrupt pin); not wired on the build
-const int START_PIN       = A1;   // START / STOP button on the breadboard (other leg to GND): press on Ready =
+const int START_PIN       = 53;   // START / STOP button: one leg to pin 53, the other leg to the GND pin right next
+                                  // to it (end of the long 22-53 header). Press on Ready =
                                   // start, press during a cycle = stop, press after a stop = back to Ready
 
 /* Optional: power the TDS board from a digital pin so it can be switched OFF while pH is read

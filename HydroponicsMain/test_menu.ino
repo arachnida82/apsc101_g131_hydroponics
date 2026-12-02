@@ -41,16 +41,16 @@ void printTestMenu()
    (A2 and A3 are left alone - they're the TDS and pH probes.) */
 void buttonCheck()
 {
-  const int pins[4] = { A0, A1, A4, A5 };
-  const char *names[4] = { "A0", "A1", "A4", "A5" };
-  int last[4];
-  for (int i = 0; i < 4; i++) {
+  const int pins[5] = { 53, A0, A1, A4, A5 };
+  const char *names[5] = { "pin 53", "A0", "A1", "A4", "A5" };
+  int last[5];
+  for (int i = 0; i < 5; i++) {
     pinMode(pins[i], INPUT_PULLUP);
     last[i] = digitalRead(pins[i]);
   }
   Serial.print("  button check for 10 s - the START button should be on ");
-  Serial.println(START_PIN == A0 ? "A0" : (START_PIN == A1 ? "A1" : "the pin in pins.h"));
-  for (int i = 0; i < 4; i++) {
+  Serial.println(START_PIN == 53 ? "pin 53" : (START_PIN == A0 ? "A0" : (START_PIN == A1 ? "A1" : "the pin in pins.h")));
+  for (int i = 0; i < 5; i++) {
     Serial.print("  "); Serial.print(names[i]);
     Serial.println(last[i] == LOW ? " is LOW now (pressed, or wired straight to GND)" : " is HIGH now (not pressed)");
   }
@@ -58,7 +58,7 @@ void buttonCheck()
   unsigned long start = millis();
   bool any = false;
   while (millis() - start < 10000UL) {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 5; i++) {
       int v = digitalRead(pins[i]);
       if (v != last[i]) {
         last[i] = v;
