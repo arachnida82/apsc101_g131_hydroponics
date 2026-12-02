@@ -84,6 +84,8 @@ const float DRUM_TURN_DEG = 360.0;          // how far each dose spins the drum 
 const bool  DRUM_TURN_BACK = true;          // true = after the pause, spin back the same amount to where it started
                                              // (360 forward, pause, 360 back). false = forward only
 const unsigned long DRUM_DUMP_PAUSE_MS = 500; // pause between the forward spin and the spin back
+const int   DRUM_CYCLES_PER_DOSE = 5;       // every dose repeats the whole motion (forward, pause, back) this many
+                                             // times (0 = work it out from the grams needed instead)
 const unsigned long MS_PER_180_DEG = 300;    // FS90R spin time for 180 degrees at FWD_US / REV_US. Use test v:
                                              // if it turns less than it should, raise it; more, lower it   CALIBRATE
 const unsigned long DRUM_TURN_MS = (unsigned long)(MS_PER_180_DEG * DRUM_TURN_DEG / 180.0 + 0.5);  // = spin time per move
