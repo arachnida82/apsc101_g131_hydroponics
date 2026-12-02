@@ -46,7 +46,7 @@ void buttonCheck()
     last[i] = digitalRead(pins[i]);
   }
   Serial.print("  button check for 10 s - the START button should be on ");
-  Serial.println(START_PIN == A1 ? "A1" : "the pin in pins.h");
+  Serial.println(START_PIN == A0 ? "A0" : (START_PIN == A1 ? "A1" : "the pin in pins.h"));
   for (int i = 0; i < 4; i++) {
     Serial.print("  "); Serial.print(names[i]);
     Serial.println(last[i] == LOW ? " is LOW now (pressed, or wired straight to GND)" : " is HIGH now (not pressed)");

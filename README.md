@@ -22,7 +22,7 @@ An **emergency stop** button ends the cycle in any stage. The OLED shows what is
 
 ## Using it
 
-After power-up or reset the OLED shows **Ready – Press START**. Nothing moves until you press the **START/STOP button** (A1) or type **`g`** in the Serial Monitor. The same button **stops** a running cycle, and pressed again after a stop it goes back to Ready. That way, uploading code never fires the pumps on the bench.
+After power-up or reset the OLED shows **Ready – Press START**. Nothing moves until you press the **START/STOP button** (A0) or type **`g`** in the Serial Monitor. The same button **stops** a running cycle, and pressed again after a stop it goes back to Ready. That way, uploading code never fires the pumps on the bench.
 
 While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **test menu**:
 
@@ -77,7 +77,7 @@ Two switches cover the two set-up choices:
 | TDS board | **A2** |
 | pH board | **A3** |
 | Liquid level sensor | not used (fill and return are timed; `USE_LEVEL_SENSOR = false`) |
-| START/STOP button (normally-open, other leg to GND) | **A1** |
+| START/STOP button (normally-open, other leg to GND) | **A0** |
 | Optional separate emergency stop (normally-open, to GND) | **pin 2** (not wired on the build) |
 | OLED 128×64 I²C | **SDA 20, SCL 21**, 5V, GND |
 
