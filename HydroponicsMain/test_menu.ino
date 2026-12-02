@@ -11,9 +11,7 @@
     v  sweep the dispenser servo slowly 0 -> 180 -> 0 (checks it responds)
     b  button check: for 10 s, shows which pin changes when you press the button
     [ ]  nudge the drum back / forward a little (line it up at home by hand)
-    d  drift test: 10 out-and-backs, see where the drum ends
-    < >  forward spin 10 ms shorter / longer     - +  back spin 10 ms shorter / longer
-         (live, no re-upload; it prints the config.h numbers to keep them)
+    d  drift test: 10 out-and-backs, see where the drum ends (set REV_TRIM_MS from this)
     t  read TDS (ppm)
     p  read pH (and the raw volts, for calibration)
     l  read the level sensor (only if USE_LEVEL_SENSOR = true)
@@ -33,7 +31,6 @@ void printTestMenu()
   Serial.println(" t read TDS         p read pH + volts    v sweep the servo");
   Serial.println(" b button check (10 s: press the button, see which pin it is)");
   Serial.println(" [ ] nudge the drum back / forward   d drift test (10 out-and-backs)");
-  Serial.println(" < > forward spin shorter / longer   - + back spin shorter / longer");
   Serial.println(" g START the cycle  h show this menu   s STOP (any time)");
   Serial.println(" x back to Ready after STOP / FAULT / finished (instead of RST)");
   Serial.println("==================================================");
@@ -112,7 +109,7 @@ bool testMenuPoll()
       Serial.print(AUGER_PIN);
       if (SERVO_IS_CONTINUOUS) {
         Serial.print(" (FS90R): "); Serial.print(DRUM_TURN_DEG, 0); Serial.print(DRUM_TURN_BACK ? " deg forward, pause, back, " : " deg forward, ");
-        Serial.print(fwdTurnMs());
+        Serial.print(DRUM_TURN_MS);
         Serial.println(" ms each way");
       } else {
         Serial.print(": to ");
@@ -123,11 +120,6 @@ bool testMenuPoll()
       dispenseOnce();
       Serial.println("  one dose done");
       break;
-
-    case '<': case ',': adjustSpin(true, -10);  break;   // forward spin shorter
-    case '>': case '.': adjustSpin(true, 10);   break;   // forward spin longer
-    case '-': case '_': adjustSpin(false, -10); break;   // back spin shorter
-    case '+': case '=': adjustSpin(false, 10);  break;   // back spin longer
 
     case '[':
       drumJog(false);
