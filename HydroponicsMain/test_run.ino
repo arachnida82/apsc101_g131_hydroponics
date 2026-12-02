@@ -3,15 +3,11 @@
 
   Runs every part of the system in order, every time, whatever the probes say, so the pumps,
   drum and mixer can be tested together:
-    1. mix 20 s
-    2. nutrient dose (drum, DRUM_CYCLES_PER_DOSE motions)
-    3. mix 20 s
-    4. peristaltic pump: one NaHCO3 dose
-    5. mix 20 s
-    6. pH reading
-    7. resin capsule: fill, soak, return
-    8. TDS before / after the capsule
-    9. % drop
+    1. nutrient dose (drum, DRUM_CYCLES_PER_DOSE motions), mix 20 s
+    2. nutrient dose again, mix 20 s  (TDS ends ~195)
+    3. peristaltic pump: one NaHCO3 dose, mix 20 s, pH reading
+    4. resin capsule: fill, soak, return
+    5. TDS before / after the capsule and the % drop
 
   The TDS and pH NUMBERS in this run are MADE UP (believable values with a little randomness).
   Every one is marked [TEST] in the Serial Monitor. Use TEST_RUN = false for real runs and for
@@ -36,52 +32,57 @@ bool runTestRun()
   randomSeed(analogRead(A5) + micros());
   Serial.println("[TEST] Test run: every step runs; TDS and pH values are made up");
 
-  /* ---------- Stage 1: nutrients ---------- */
+  /* ---------- Stage 1: nutrients: dose, mix, dose, mix ---------- */
   showMessage("Stage 1", "Nutrients");
   if (!waitMs(1500)) return false;
-  mixerRun(MIX_TIME_MS);                                   // 1. mix 20 s
-  if (estopPressed) return false;
 
   float tdsStart = 50.0 + testWobble(8.0);
   testNumber("Start TDS:", tdsStart);
   if (!waitMs(2000)) return false;
 
-  showMessage("Dosing", "nutrients");                      // 2. nutrients in
+  showMessage("Dosing", "nutrients");                      // dose 1
   dispenseGrams(0);
   if (estopPressed) return false;
-
-  mixerRun(MIX_TIME_MS);                                   // 3. mix 20 s
+  mixerRun(MIX_TIME_MS);                                   // mix 20 s
   if (estopPressed) return false;
 
-  float tdsAfter = 195.0 + testWobble(12.0);
+  float tdsMid = 120.0 + testWobble(10.0);
+  testNumber("TDS:", tdsMid);
+  if (!waitMs(2000)) return false;
+
+  showMessage("Dosing", "nutrients");                      // dose 2
+  dispenseGrams(0);
+  if (estopPressed) return false;
+  mixerRun(MIX_TIME_MS);                                   // mix 20 s
+  if (estopPressed) return false;
+
+  float tdsAfter = 195.0 + testWobble(8.0);
   testNumber("TDS:", tdsAfter);
   if (!waitMs(2000)) return false;
   testNumber("TDS done:", tdsAfter);
   if (!waitMs(2000)) return false;
 
-  /* ---------- Stage 2: pH ---------- */
+  /* ---------- Stage 2: pH: peristaltic pump, mix, pH reading ---------- */
   showMessage("Stage 2", "pH");
   if (!waitMs(1500)) return false;
 
-  float phLow = 5.60 + testWobble(0.08);                    // Miracle-Gro made it a bit acidic
-  testNumber("pH:", phLow);
-  if (!waitMs(2000)) return false;
-
-  showMessage("Dosing", "NaHCO3");                         // 4. peristaltic pump
+  showMessage("Dosing", "NaHCO3");                         // peristaltic pump, every time
   pumpOn(phPump);
-  waitMs(phPulseMs(phLow));
+  waitMs(phPulseMs(5.0));                                  // one full NaHCO3 dose (~1.6 s)
   pumpOff(phPump);
   if (estopPressed) return false;
 
-  mixerRun(MIX_TIME_MS);                                   // 5. mix 20 s
+  mixerRun(MIX_TIME_MS);                                   // mix 20 s
   if (estopPressed) return false;
 
-  float phDone = 6.00 + testWobble(0.08);                   // 6. pH back in 5.8-6.2
+  float phDone = 6.00 + testWobble(0.08);                   // pH reading (5.8-6.2)
   testNumber("pH:", phDone);
+  if (!waitMs(2000)) return false;
+  testNumber("pH done:", phDone);
   if (!waitMs(2000)) return false;
 
   /* ---------- Stage 3: resin capsule ---------- */
-  showMessage("Stage 3", "Capsule");                        // 7. capsule
+  showMessage("Stage 3", "Capsule");
   if (!waitMs(1500)) return false;
 
   float cBefore = tdsAfter + 4.0 + testWobble(2.0);         // NaHCO3 adds a little TDS
