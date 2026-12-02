@@ -36,7 +36,10 @@ float readPHRaw()
 // Real pH plus the 2.0 start-point offset (0 unless ZERO_AT_START)
 float readPH()
 {
-  return readPHRaw() + phOffset;
+  float p = readPHRaw() + phOffset;
+  if (p < 0) p = 0;                 // pH is always 0-14
+  if (p > 14) p = 14;
+  return p;
 }
 
 // Pump time (ms) for one dose: half a dose when pH is already close to the band.
