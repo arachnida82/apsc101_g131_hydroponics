@@ -23,6 +23,11 @@
 
 Servo dispenser;
 
+// FS90R spin times (ms). Start from config.h, and can be changed live with the test keys
+// < > (forward) and - + (back) to balance the two directions without re-uploading.
+long fwdSpinMs  = 0;
+long backSpinMs = 0;
+
 // Grams in one drum pocket, for the servo type in use
 float gramsPerPocket()
 {
@@ -37,6 +42,9 @@ int maxPocketsPerDose()
 
 void nutrientsInit()
 {
+    fwdSpinMs  = (long)DRUM_TURN_MS;
+    backSpinMs = (long)DRUM_TURN_MS + REV_TRIM_MS;
+    if (backSpinMs < 0) backSpinMs = 0;
     dispenser.attach(AUGER_PIN);
     if (SERVO_IS_CONTINUOUS) {
         dispenser.writeMicroseconds(STOP_US);
@@ -70,7 +78,7 @@ bool drumTurn()
 {
     if (estopPressed) return false;
     dispenser.writeMicroseconds(FWD_US);       // forward: pocket passes over the outlet, empties
-    bool ok = waitMs(DRUM_TURN_MS);
+    bool ok = waitMs(fwdTurnMs());
     dispenserStop();
     if (!DRUM_TURN_BACK) {
         return ok && waitMs(TURN_PAUSE_MS);
@@ -82,11 +90,29 @@ bool drumTurn()
     return ok && waitMs(TURN_PAUSE_MS);
 }
 
-// Back spin time = forward time + REV_TRIM_MS (trim cancels drift that's left over)
-unsigned long backTurnMs()
+// Forward / back spin times (start from config.h, adjustable live with < > - +)
+unsigned long fwdTurnMs()  { return (unsigned long)fwdSpinMs; }
+unsigned long backTurnMs() { return (unsigned long)backSpinMs; }
+
+// Print the current spin times and the config.h values that keep them after a re-upload
+void printSpinTimes()
 {
-    long t = (long)DRUM_TURN_MS + REV_TRIM_MS;
-    return t < 0 ? 0 : (unsigned long)t;
+    Serial.print("  forward spin "); Serial.print(fwdSpinMs);
+    Serial.print(" ms, back spin "); Serial.print(backSpinMs); Serial.println(" ms");
+    Serial.print("  to keep these, put in config.h:  MS_PER_180_DEG = ");
+    Serial.print((long)(fwdSpinMs * 180.0 / DRUM_TURN_DEG + 0.5));
+    Serial.print(";   REV_TRIM_MS = ");
+    Serial.print(backSpinMs - fwdSpinMs);
+    Serial.println(";");
+}
+
+// Test keys < > - + : change the forward or back spin time by delta ms
+void adjustSpin(bool forward, long delta)
+{
+    long &t = forward ? fwdSpinMs : backSpinMs;
+    t += delta;
+    if (t < 0) t = 0;
+    printSpinTimes();
 }
 
 // Test keys [ and ]: nudge the drum a little back / forward, to line it up at home by hand
@@ -105,7 +131,7 @@ void drumDriftTest()
     Serial.println("  drift test: 10 out-and-backs - watch where the drum ends compared to where it started");
     for (int i = 0; i < 10; i++) {
         dispenser.writeMicroseconds(FWD_US);
-        if (!waitMs(DRUM_TURN_MS)) return;
+        if (!waitMs(fwdTurnMs())) return;
         dispenserStop();
         if (!waitMs(300)) return;
         dispenser.writeMicroseconds(REV_US);
@@ -124,9 +150,9 @@ void servoSweepTest()
     Serial.print("  sweeping the servo on pin ");
     Serial.println(AUGER_PIN);
     if (SERVO_IS_CONTINUOUS) {
-        Serial.print("  FS90R: forward for "); Serial.print(DRUM_TURN_MS); Serial.print(" ms (should be about "); Serial.print(DRUM_TURN_DEG, 0); Serial.println(" degrees)");
+        Serial.print("  FS90R: forward for "); Serial.print(fwdTurnMs()); Serial.print(" ms (should be about "); Serial.print(DRUM_TURN_DEG, 0); Serial.println(" degrees)");
         dispenser.writeMicroseconds(FWD_US);
-        bool ok = waitMs(DRUM_TURN_MS);
+        bool ok = waitMs(fwdTurnMs());
         dispenserStop();
         if (!DRUM_TURN_BACK) {
             Serial.println("  done (no turn back) - change MS_PER_180_DEG if the turn was off");
