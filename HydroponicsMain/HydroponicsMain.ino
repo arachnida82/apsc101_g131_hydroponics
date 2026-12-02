@@ -56,7 +56,7 @@ void pumpOff(AF_DCMotor &pump)
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
 
 /* ---------- Stage sequencing ---------- */
-enum Stage { STAGE_READY, STAGE_NUTRIENTS, STAGE_PH, STAGE_CAPSULE, STAGE_DONE, STAGE_FAULT, STAGE_ESTOP };
+enum Stage { STAGE_READY, STAGE_NUTRIENTS, STAGE_PH, STAGE_CAPSULE, STAGE_TESTRUN, STAGE_DONE, STAGE_FAULT, STAGE_ESTOP };
 Stage stage = STAGE_READY;
 const char *faultStage = "";   // name of the stage that failed (shown on the OLED)
 bool readyShown = false;       // "Ready" screen drawn once, not every loop
@@ -219,7 +219,7 @@ bool estopActive()
     estopPressed = true;
   }
   serialStopCheck();
-  if ((stage == STAGE_NUTRIENTS || stage == STAGE_PH || stage == STAGE_CAPSULE) && buttonPressed()) {
+  if ((stage == STAGE_NUTRIENTS || stage == STAGE_PH || stage == STAGE_CAPSULE || stage == STAGE_TESTRUN) && buttonPressed()) {
     if (!estopPressed) Serial.println("STOP button pressed");
     estopPressed = true;         // the START/STOP button stops a running cycle
   }
@@ -360,7 +360,7 @@ void setup()
     stage = STAGE_READY;
     printTestMenu();                 // test_menu.ino
   } else {
-    stage = STAGE_NUTRIENTS;
+    stage = TEST_RUN ? STAGE_TESTRUN : STAGE_NUTRIENTS;
   }
 }
 
@@ -387,7 +387,7 @@ void loop()
       if (buttonPressed() || testMenuPoll()) {
         Serial.println("Starting the cycle");
         clearOffsets();                  // 2.0: fresh offsets are taken after the first mix
-        stage = STAGE_NUTRIENTS;
+        stage = TEST_RUN ? STAGE_TESTRUN : STAGE_NUTRIENTS;
       }
       break;
 
@@ -425,6 +425,18 @@ void loop()
         endShown = false;
       } else {
         enterFault("Capsule");
+      }
+      break;
+
+    case STAGE_TESTRUN:
+      ok = runTestRun();                 // test_run.ino: every step, made-up readings
+      if (estopPressed) break;
+      if (ok) {
+        Serial.println("[TEST] Test run done");
+        stage = STAGE_DONE;
+        endShown = false;
+      } else {
+        enterFault("Test run");
       }
       break;
 
