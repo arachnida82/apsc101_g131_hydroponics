@@ -69,9 +69,13 @@ void dispenserStop()
 bool drumTurn()
 {
     if (estopPressed) return false;
-    dispenser.writeMicroseconds(FWD_US);       // half a turn forward: pocket over the outlet, empties
+    dispenser.writeMicroseconds(FWD_US);       // forward: pocket passes over the outlet, empties
     bool ok = waitMs(DRUM_TURN_MS);
     dispenserStop();
+    if (DRUM_TURN_DEG >= 360.0) {
+        // a full turn already brings the pocket back under the hopper: no need to turn back
+        return ok && waitMs(TURN_PAUSE_MS);
+    }
     if (!ok || !waitMs(300)) return false;     // let the granules fall out
     dispenser.writeMicroseconds(REV_US);       // half a turn back: pocket under the hopper, refills
     ok = waitMs(DRUM_TURN_MS);
@@ -90,6 +94,10 @@ void servoSweepTest()
         dispenser.writeMicroseconds(FWD_US);
         bool ok = waitMs(DRUM_TURN_MS);
         dispenserStop();
+        if (DRUM_TURN_DEG >= 360.0) {
+            Serial.println("  full turn done (no turn back needed) - change MS_PER_180_DEG if it wasn't one full turn");
+            return;
+        }
         if (!ok || !waitMs(1000)) return;
         Serial.println("  back the same amount");
         dispenser.writeMicroseconds(REV_US);
