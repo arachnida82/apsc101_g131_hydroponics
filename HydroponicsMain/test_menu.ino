@@ -10,6 +10,8 @@
     r  empty the growth tank: return pump for RETURN_TIME_MS
     v  sweep the dispenser servo slowly 0 -> 180 -> 0 (checks it responds)
     b  button check: for 10 s, shows which pin changes when you press the button
+    [ ]  nudge the drum back / forward a little (line it up at home by hand)
+    d  drift test: 10 out-and-backs, see where the drum ends (set REV_TRIM_MS from this)
     t  read TDS (ppm)
     p  read pH (and the raw volts, for calibration)
     l  read the level sensor (only if USE_LEVEL_SENSOR = true)
@@ -28,6 +30,7 @@ void printTestMenu()
   Serial.println(" 4 mixer 5 s        5 one nutrient dose  r empty growth tank");
   Serial.println(" t read TDS         p read pH + volts    v sweep the servo");
   Serial.println(" b button check (10 s: press the button, see which pin it is)");
+  Serial.println(" [ ] nudge the drum back / forward   d drift test (10 out-and-backs)");
   Serial.println(" g START the cycle  h show this menu   s STOP (any time)");
   Serial.println(" x back to Ready after STOP / FAULT / finished (instead of RST)");
   Serial.println("==================================================");
@@ -116,6 +119,21 @@ bool testMenuPoll()
       }
       dispenseOnce();
       Serial.println("  one dose done");
+      break;
+
+    case '[':
+      drumJog(false);
+      Serial.println("  drum nudged back");
+      break;
+
+    case ']':
+      drumJog(true);
+      Serial.println("  drum nudged forward");
+      break;
+
+    case 'd': case 'D':
+      showMessage("Test", "Drift");
+      drumDriftTest();
       break;
 
     case 'b': case 'B':

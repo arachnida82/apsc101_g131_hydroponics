@@ -86,14 +86,21 @@ const bool  DRUM_TURN_BACK = true;          // true = after the pause, spin back
 const unsigned long DRUM_DUMP_PAUSE_MS = 500; // pause between the forward spin and the spin back
 const int   DRUM_CYCLES_PER_DOSE = 5;       // every dose repeats the whole motion (forward, pause, back) this many
                                              // times (0 = work it out from the grams needed instead)
-const unsigned long MS_PER_180_DEG = 300;    // FS90R spin time for 180 degrees at FWD_US / REV_US. Use test v:
+const unsigned long MS_PER_180_DEG = 250;    // FS90R spin time for 180 degrees at FULL speed (FWD_US / REV_US). Use test v:
                                              // if it turns less than it should, raise it; more, lower it   CALIBRATE
 const unsigned long DRUM_TURN_MS = (unsigned long)(MS_PER_180_DEG * DRUM_TURN_DEG / 180.0 + 0.5);  // = spin time per move
 const unsigned long TURN_PAUSE_MS = 400;     // pause between turns so the pocket refills
 const int   MAX_TURNS_PER_DOSE  = 10;        // cap on turns in one dose
 const int   STOP_US             = 1500;      // stopped (turn the screw under the servo if it creeps)
-const int   FWD_US              = 1700;      // forward, strong enough to avoid the weak zone near 1500
-const int   REV_US              = 1300;      // backward, same speed the other way
+const int   FWD_US              = 2300;      // forward at FULL speed
+const int   REV_US              = 700;       // backward at FULL speed
+                                             // (full speed both ways = the same speed both ways, even if the
+                                             //  servo's real stop point isn't exactly 1500 - that mismatch is
+                                             //  what made it drift a little further every out-and-back)
+const long  REV_TRIM_MS = 0;                 // added to the BACK spin to cancel any drift that's left. Use test d:
+                                             // ends up further BACK each time -> make it negative (e.g. -10);
+                                             // ends up further FORWARD -> positive (e.g. 10)   CALIBRATE
+const unsigned long JOG_MS = 25;             // one nudge with test keys [ and ] (to put the drum back home by hand)
 
 // --- swinging drum (normal SG90, SERVO_IS_CONTINUOUS = false) ---
 const int   DRUM_FILL_ANGLE     = 0;     // pocket under the hopper (fills with granules)
