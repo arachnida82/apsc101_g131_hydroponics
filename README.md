@@ -32,7 +32,7 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 | `2` | return pump 3 s | check it empties the growth tank |
 | `3` | pH pump 3 s | check flow (19 mL/min ≈ 0.95 mL in 3 s) |
 | `4` | mixer 5 s | check the stirrer spins |
-| `5` | one nutrient dose (one drum pocket) | weigh 10 doses → `DRUM_GRAMS_PER_DUMP` (or `DRUM_GRAMS_PER_TURN` for an FS90R) |
+| `5` | one nutrient dose (the drum motion repeated `DRUM_CYCLES_PER_DOSE` = 5 times) | weigh 10 doses → `DRUM_GRAMS_PER_DUMP` (or `DRUM_GRAMS_PER_TURN` for an FS90R) |
 | `v` | sweep the dispenser servo slowly 0° → 180° → 0° | check the servo responds |
 | `t` | read TDS | check the probe |
 | `p` | read pH + volts | check the probe (should read ~7 in the pH 7 buffer; slope volts are already measured) |
@@ -51,7 +51,7 @@ The probes change by the right amount but can start from odd values. With `ZERO_
 
 - `TANK_L`: litres of **water** in the mixing tank (about 0.090), not the container size.
 - `DRUM_GRAMS_PER_TURN`: run `5` ten times onto a scale and divide by 10. At boot the Serial Monitor prints how many ppm one pocket adds, and warns if one pocket is bigger than the whole TDS band.
-- `DRUM_TURN_DEG` (360°): how far each dose spins the drum forward. With `DRUM_TURN_BACK = true` it then pauses (`DRUM_DUMP_PAUSE_MS`) and spins back the same amount to where it started (360° forward, pause, 360° back). `MS_PER_180_DEG`: how long the FS90R takes for 180°; tune it with `v` until the turn matches `DRUM_TURN_DEG`.
+- `DRUM_TURN_DEG` (360°): how far each dose spins the drum forward. Each dose repeats the whole motion `DRUM_CYCLES_PER_DOSE` (5) times. With `DRUM_TURN_BACK = true` it then pauses (`DRUM_DUMP_PAUSE_MS`) and spins back the same amount to where it started (360° forward, pause, 360° back). `MS_PER_180_DEG`: how long the FS90R takes for 180°; tune it with `v` until the turn matches `DRUM_TURN_DEG`.
 - `DRUM_FILL_ANGLE` / `DRUM_DUMP_ANGLE`: set to the drum's full 0° / 180° swing. If the servo buzzes at either end, move that angle in by 5.
 - `PPM_PER_GPL`: ppm rise per g/L of your nutrient (dissolve a known amount and read TDS).
 - `V_NEUTRAL` / `V_ACIDIC`: pH volts in the pH 7.00 and 4.01 buffers.

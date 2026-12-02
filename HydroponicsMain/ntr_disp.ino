@@ -151,9 +151,14 @@ void dispenseGrams(float grams)
 {
     if (estopPressed) return;
 
-    int pockets = (int)ceil(grams / gramsPerPocket());
-    if (pockets < 1) pockets = 1;
-    if (pockets > maxPocketsPerDose()) pockets = maxPocketsPerDose();
+    int pockets;
+    if (DRUM_CYCLES_PER_DOSE > 0) {
+        pockets = DRUM_CYCLES_PER_DOSE;       // team setting: every dose repeats the drum motion this many times
+    } else {
+        pockets = (int)ceil(grams / gramsPerPocket());
+        if (pockets < 1) pockets = 1;
+        if (pockets > maxPocketsPerDose()) pockets = maxPocketsPerDose();
+    }
 
     Serial.print(SERVO_IS_CONTINUOUS ? "Drum turns: " : "Drum swings: ");
     Serial.println(pockets);
@@ -162,10 +167,15 @@ void dispenseGrams(float grams)
     }
 }
 
-// One test dose (used by the Serial test menu): one drum pocket.
+// One test dose (used by the Serial test menu): the same as one dose in the cycle
+// (DRUM_CYCLES_PER_DOSE repeats of the drum motion).
 void dispenseOnce()
 {
-    dispensePocket();
+    int n = DRUM_CYCLES_PER_DOSE > 0 ? DRUM_CYCLES_PER_DOSE : 1;
+    for (int i = 0; i < n; i++) {
+        Serial.print("  drum motion "); Serial.print(i + 1); Serial.print(" of "); Serial.println(n);
+        if (!dispensePocket()) return;       // emergency stop
+    }
 }
 
 // A dry, unplugged or noisy probe gives readings outside this range: never dose on those.
