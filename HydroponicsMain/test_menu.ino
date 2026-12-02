@@ -64,7 +64,7 @@ bool testMenuPoll()
       Serial.print("  dispenser servo on pin ");
       Serial.print(AUGER_PIN);
       if (SERVO_IS_CONTINUOUS) {
-        Serial.print(" (FS90R): "); Serial.print(DRUM_TURN_DEG, 0); Serial.print(DRUM_TURN_DEG >= 360.0 ? " deg forward, " : " deg forward and back, ");
+        Serial.print(" (FS90R): "); Serial.print(DRUM_TURN_DEG, 0); Serial.print(DRUM_TURN_BACK ? " deg forward, pause, back, " : " deg forward, ");
         Serial.print(DRUM_TURN_MS);
         Serial.println(" ms each way");
       } else {
