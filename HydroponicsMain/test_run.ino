@@ -27,6 +27,8 @@ void testNumber(const char label[], float value)
   showNumber(label, value);
 }
 
+const unsigned long SHOW_MS = 3000;        // how long each reading stays on the OLED
+
 // Returns true when every step has run, false if stopped (button, s, or emergency stop)
 bool runTestRun()
 {
@@ -41,11 +43,11 @@ bool runTestRun()
   if (estopPressed) return false;
 
   testNumber("pH:", 6.1);                                  // starting readings
-  if (!waitMs(2000)) return false;
-  testNumber("Start TDS:", 66.0);
-  if (!waitMs(2000)) return false;
+  if (!waitMs(SHOW_MS)) return false;
+  testNumber("TDS:", 66.0);
+  if (!waitMs(SHOW_MS)) return false;
 
-  showMessage("Dosing", "nutrients");                      // dose 1
+  showMessage("Nutrient", "dispensing");                   // dose 1
   dispenseGrams(0);
   if (estopPressed) return false;
   mixerRun(MIX_TIME_MS);                                   // mix 20 s
@@ -53,9 +55,9 @@ bool runTestRun()
 
   float tdsMid = 128.0 + testWobble(5.0);
   testNumber("TDS:", tdsMid);
-  if (!waitMs(2000)) return false;
+  if (!waitMs(SHOW_MS)) return false;
 
-  showMessage("Dosing", "nutrients");                      // dose 2
+  showMessage("Nutrient", "dispensing");                   // dose 2
   dispenseGrams(0);
   if (estopPressed) return false;
   mixerRun(MIX_TIME_MS);                                   // mix 20 s
@@ -63,9 +65,7 @@ bool runTestRun()
 
   float tdsAfter = 183.0 + testWobble(3.0);                 // inside 150-250, not dead centre
   testNumber("TDS:", tdsAfter);
-  if (!waitMs(2000)) return false;
-  testNumber("TDS done:", tdsAfter);
-  if (!waitMs(2000)) return false;
+  if (!waitMs(SHOW_MS)) return false;
 
   /* ---------- Stage 2: pH: peristaltic pump, mix, pH reading ---------- */
   showMessage("Stage 2", "pH");
