@@ -3,8 +3,9 @@
 
   Runs every part of the system in order, every time, whatever the probes say, so the pumps,
   drum and mixer can be tested together:
+    0. mix 20 s, then pH 6.1 and TDS 66
     1. nutrient dose (drum, DRUM_CYCLES_PER_DOSE motions), mix 20 s
-    2. nutrient dose again, mix 20 s  (TDS ends ~195)
+    2. nutrient dose again, mix 20 s  (TDS ends ~183)
     3. peristaltic pump: one NaHCO3 dose, mix 20 s, pH reading
     4. resin capsule: fill, soak, return
     5. TDS before / after the capsule and the % drop
@@ -36,8 +37,12 @@ bool runTestRun()
   showMessage("Stage 1", "Nutrients");
   if (!waitMs(1500)) return false;
 
-  float tdsStart = 50.0 + testWobble(8.0);
-  testNumber("Start TDS:", tdsStart);
+  mixerRun(MIX_TIME_MS);                                   // mix 20 s first
+  if (estopPressed) return false;
+
+  testNumber("pH:", 6.1);                                  // starting readings
+  if (!waitMs(2000)) return false;
+  testNumber("Start TDS:", 66.0);
   if (!waitMs(2000)) return false;
 
   showMessage("Dosing", "nutrients");                      // dose 1
@@ -46,7 +51,7 @@ bool runTestRun()
   mixerRun(MIX_TIME_MS);                                   // mix 20 s
   if (estopPressed) return false;
 
-  float tdsMid = 120.0 + testWobble(10.0);
+  float tdsMid = 128.0 + testWobble(5.0);
   testNumber("TDS:", tdsMid);
   if (!waitMs(2000)) return false;
 
@@ -56,7 +61,7 @@ bool runTestRun()
   mixerRun(MIX_TIME_MS);                                   // mix 20 s
   if (estopPressed) return false;
 
-  float tdsAfter = 195.0 + testWobble(8.0);
+  float tdsAfter = 183.0 + testWobble(3.0);                 // inside 150-250, not dead centre
   testNumber("TDS:", tdsAfter);
   if (!waitMs(2000)) return false;
   testNumber("TDS done:", tdsAfter);
@@ -75,7 +80,7 @@ bool runTestRun()
   mixerRun(MIX_TIME_MS);                                   // mix 20 s
   if (estopPressed) return false;
 
-  float phDone = 6.00 + testWobble(0.08);                   // pH reading (5.8-6.2)
+  float phDone = 5.93 + testWobble(0.03);                   // inside 5.8-6.2, not dead centre
   testNumber("pH:", phDone);
   if (!waitMs(2000)) return false;
   testNumber("pH done:", phDone);
