@@ -6,8 +6,9 @@
  *      (probe dry, unplugged or noisy) stops the stage without adding any nutrient.
  *   2. If TDS is below the target band, works out how many grams of nutrient to add and
  *      drops them one drum pocket at a time:
- *        - FS90R continuous servo (SERVO_IS_CONTINUOUS = true): turns the drum once per
- *          DRUM_GRAMS_PER_TURN grams, pausing between turns so the pocket refills
+ *        - FS90R continuous servo (SERVO_IS_CONTINUOUS = true, the build): spins the drum about
+ *          half a turn forward (pocket empties) and back (pocket refills) once per
+ *          DRUM_GRAMS_PER_TURN grams
  *        - normal SG90 (false): swings the drum FILL -> DUMP -> FILL once per
  *          DRUM_GRAMS_PER_DUMP grams
  *   3. Runs the mixer for MIX_TIME_MS, re-reads TDS, and repeats until in the band.
@@ -68,10 +69,57 @@ void dispenserStop()
 bool drumTurn()
 {
     if (estopPressed) return false;
-    dispenser.writeMicroseconds(FWD_US);
-    bool ok = waitMs(MS_PER_TURN);
+    dispenser.writeMicroseconds(FWD_US);       // half a turn forward: pocket over the outlet, empties
+    bool ok = waitMs(HALF_TURN_MS);
+    dispenserStop();
+    if (!ok || !waitMs(300)) return false;     // let the granules fall out
+    dispenser.writeMicroseconds(REV_US);       // half a turn back: pocket under the hopper, refills
+    ok = waitMs(HALF_TURN_MS);
     dispenserStop();
     return ok && waitMs(TURN_PAUSE_MS);
+}
+
+// Test key v: sweep the servo slowly 0 -> 180 -> 0 in 10 degree steps, printing each angle,
+// so you can see whether it responds at all.
+void servoSweepTest()
+{
+    Serial.print("  sweeping the servo on pin ");
+    Serial.println(AUGER_PIN);
+    if (SERVO_IS_CONTINUOUS) {
+        Serial.print("  FS90R: forward for "); Serial.print(HALF_TURN_MS); Serial.println(" ms (should be about half a turn)");
+        dispenser.writeMicroseconds(FWD_US);
+        bool ok = waitMs(HALF_TURN_MS);
+        dispenserStop();
+        if (!ok || !waitMs(1000)) return;
+        Serial.println("  back the same amount");
+        dispenser.writeMicroseconds(REV_US);
+        waitMs(HALF_TURN_MS);
+        dispenserStop();
+        Serial.println("  sweep done - change HALF_TURN_MS in config.h if it wasn't about half a turn");
+        return;
+    }
+    for (int a = 0; a <= 180; a += 10) {
+        dispenser.write(a);
+        Serial.print("  "); Serial.println(a);
+        if (!waitMs(150)) return;
+    }
+    for (int a = 180; a >= 0; a -= 10) {
+        dispenser.write(a);
+        Serial.print("  "); Serial.println(a);
+        if (!waitMs(150)) return;
+    }
+    dispenserHome();
+    Serial.println("  sweep done");
+}
+
+// Put the drum back at its fill position (used when going back to Ready)
+void dispenserHome()
+{
+    if (SERVO_IS_CONTINUOUS) {
+        dispenser.writeMicroseconds(STOP_US);
+    } else {
+        dispenser.write(DRUM_FILL_ANGLE);
+    }
 }
 
 // SG90: one drum swing FILL -> DUMP (pocket empties) -> back to FILL (pocket refills).

@@ -66,7 +66,7 @@ const float TDS_MAX_VALID = 2000.0;
 //         each turn drops one drum-pocket of nutrient.
 // false = normal SG90 (turns 0-180 degrees and holds an angle). Each dose = swing the drum
 //         from FILL to DUMP and back, which drops one drum-pocket of nutrient.
-const bool SERVO_IS_CONTINUOUS = false;   // confirmed by the team: normal SG90 swinging the drum 0-180
+const bool SERVO_IS_CONTINUOUS = true;    // confirmed: the drum servo is an FS90R (continuous rotation)
 
 const float PPM_PER_GPL   = 1000.0; // ppm rise per 1 g of nutrient per litre. 9 mg in 90 mL ~ +100 ppm.  CALIBRATE
 const float DOSE_FRACTION = 0.8;    // add 80% of the estimate each time to avoid overshoot
@@ -75,13 +75,18 @@ const float MIN_RISE_PPM  = 10.0;   // a smaller rise than this = nothing came o
 const int   MAX_NUTRIENT_ATTEMPTS = 8;   // give up after this many doses (jam / empty bottle)
 
 // --- turning drum (FS90R, SERVO_IS_CONTINUOUS = true) ---
+// An FS90R can't go to an angle, it only spins (speed and direction set by the pulse).
+// One pocket = spin forward about half a turn (0 -> 180, pocket empties), stop, then spin back
+// the same amount (pocket refills under the hopper) - the same motion as the old 0-180 swing.
 // Red = 5V, brown = GND, orange = signal on pin 23.
-const float DRUM_GRAMS_PER_TURN = 0.5;       // grams per drum turn: run test 5 ten times onto a scale, divide by 10   CALIBRATE
-const unsigned long MS_PER_TURN = 600;       // time for ONE drum turn at FWD_US   CALIBRATE
+const float DRUM_GRAMS_PER_TURN = 0.5;       // grams per pocket (one out-and-back): run test 5 ten times onto a scale, divide by 10   CALIBRATE
+const unsigned long HALF_TURN_MS = 300;      // spin time for about HALF a turn (0 -> 180) at FWD_US / REV_US. Use test v:
+                                             // too little movement -> raise it, too much -> lower it   CALIBRATE
 const unsigned long TURN_PAUSE_MS = 400;     // pause between turns so the pocket refills
 const int   MAX_TURNS_PER_DOSE  = 10;        // cap on turns in one dose
 const int   STOP_US             = 1500;      // stopped (turn the screw under the servo if it creeps)
 const int   FWD_US              = 1700;      // forward, strong enough to avoid the weak zone near 1500
+const int   REV_US              = 1300;      // backward, same speed the other way
 
 // --- swinging drum (normal SG90, SERVO_IS_CONTINUOUS = false) ---
 const int   DRUM_FILL_ANGLE     = 0;     // pocket under the hopper (fills with granules)

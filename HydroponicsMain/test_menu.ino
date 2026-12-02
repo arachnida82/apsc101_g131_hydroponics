@@ -8,11 +8,13 @@
     4  mixer for 5 s
     5  one nutrient dose (one drum pocket: one turn, or one swing)
     r  empty the growth tank: return pump for RETURN_TIME_MS
+    v  sweep the dispenser servo slowly 0 -> 180 -> 0 (checks it responds)
     t  read TDS (ppm)
     p  read pH (and the raw volts, for calibration)
     l  read the level sensor (only if USE_LEVEL_SENSOR = true)
     g  start the full cycle (same as the START button)
-    s  STOP everything, any time (same as the emergency stop button; press RST to restart)
+    s  STOP everything, any time (same as the emergency stop button)
+    x  back to Ready after a STOP, a FAULT or a finished cycle (instead of pressing RST)
     h  show this menu again
   The emergency stop works during every test.
 */
@@ -23,8 +25,9 @@ void printTestMenu()
   Serial.println("=== Team 131 test menu (type a key, then Enter) ===");
   Serial.println(" 1 fill pump 3 s    2 return pump 3 s    3 pH pump 3 s");
   Serial.println(" 4 mixer 5 s        5 one nutrient dose  r empty growth tank");
-  Serial.println(" t read TDS         p read pH + volts");
+  Serial.println(" t read TDS         p read pH + volts    v sweep the servo");
   Serial.println(" g START the cycle  h show this menu   s STOP (any time)");
+  Serial.println(" x back to Ready after STOP / FAULT / finished (instead of RST)");
   Serial.println("==================================================");
 }
 
@@ -58,8 +61,25 @@ bool testMenuPoll()
 
     case '5':
       showMessage("Test", "Dose");
+      Serial.print("  dispenser servo on pin ");
+      Serial.print(AUGER_PIN);
+      if (SERVO_IS_CONTINUOUS) {
+        Serial.print(" (FS90R): half a turn forward and back, ");
+        Serial.print(HALF_TURN_MS);
+        Serial.println(" ms each way");
+      } else {
+        Serial.print(": to ");
+        Serial.print(DRUM_DUMP_ANGLE);
+        Serial.print(" deg, then back to ");
+        Serial.println(DRUM_FILL_ANGLE);
+      }
       dispenseOnce();
       Serial.println("  one dose done");
+      break;
+
+    case 'v': case 'V':
+      showMessage("Test", "Servo");
+      servoSweepTest();
       break;
 
     case 't': case 'T':
