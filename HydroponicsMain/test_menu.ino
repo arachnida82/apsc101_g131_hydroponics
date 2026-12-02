@@ -63,10 +63,16 @@ bool testMenuPoll()
       showMessage("Test", "Dose");
       Serial.print("  dispenser servo on pin ");
       Serial.print(AUGER_PIN);
-      Serial.print(": to ");
-      Serial.print(DRUM_DUMP_ANGLE);
-      Serial.print(" deg, then back to ");
-      Serial.println(DRUM_FILL_ANGLE);
+      if (SERVO_IS_CONTINUOUS) {
+        Serial.print(" (FS90R): half a turn forward and back, ");
+        Serial.print(HALF_TURN_MS);
+        Serial.println(" ms each way");
+      } else {
+        Serial.print(": to ");
+        Serial.print(DRUM_DUMP_ANGLE);
+        Serial.print(" deg, then back to ");
+        Serial.println(DRUM_FILL_ANGLE);
+      }
       dispenseOnce();
       Serial.println("  one dose done");
       break;
