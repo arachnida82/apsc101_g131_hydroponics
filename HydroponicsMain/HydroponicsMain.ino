@@ -10,7 +10,8 @@
     Gearbox / mixer: gearbox.ino works out the motor settings once at start-up,
                      then nutrients and pH call mixerRun() for each mixing period.
 
-  Emergency stop: pressing the button on ESTOP_PIN ends the cycle in ANY stage.
+  Stopping: the START/STOP button (START_PIN), typing s, or an emergency stop button on ESTOP_PIN
+  ends the cycle in ANY stage.
     - the button sets a flag the instant it is pressed (interrupt)
     - every wait uses waitMs() instead of delay(), which stops the pumps, mixer and dispenser
       and returns false as soon as the button is pressed
@@ -218,6 +219,10 @@ bool estopActive()
     estopPressed = true;
   }
   serialStopCheck();
+  if ((stage == STAGE_NUTRIENTS || stage == STAGE_PH || stage == STAGE_CAPSULE) && buttonPressed()) {
+    if (!estopPressed) Serial.println("STOP button pressed");
+    estopPressed = true;         // the START/STOP button stops a running cycle
+  }
   return estopPressed;
 }
 
@@ -261,12 +266,23 @@ bool waitMs(unsigned long ms)
   return !estopActive();
 }
 
-/* ---------- Start button ---------- */
-bool startPressed()
+/* ---------- START / STOP button ---------- */
+/* One button on START_PIN does everything. buttonPressed() is true ONCE per press (after it was
+   let go), debounced, so holding it while the cycle starts doesn't stop it straight away. */
+bool btnRaw = false;            // last raw reading (true = down)
+bool btnDown = false;           // debounced state
+unsigned long btnChanged = 0;
+
+bool buttonPressed()
 {
-  if (digitalRead(START_PIN) == LOW) {
-    delay(30);                                  // debounce
-    return digitalRead(START_PIN) == LOW;
+  bool raw = digitalRead(START_PIN) == LOW;
+  if (raw != btnRaw) {
+    btnRaw = raw;
+    btnChanged = millis();
+  }
+  if (millis() - btnChanged >= 30 && btnDown != btnRaw) {
+    btnDown = btnRaw;
+    return btnDown;               // true only on a new press
   }
   return false;
 }
@@ -356,7 +372,7 @@ void loop()
         readyShown = true;
       }
       /* the test menu runs one command per key; g (or the START button) starts the cycle */
-      if (startPressed() || testMenuPoll()) {
+      if (buttonPressed() || testMenuPoll()) {
         Serial.println("Starting the cycle");
         clearOffsets();                  // 2.0: fresh offsets are taken after the first mix
         stage = STAGE_NUTRIENTS;
@@ -404,10 +420,11 @@ void loop()
       allOff();
       if (!endShown) {
         showMessage("Cycle", "complete");
-        Serial.println("Type x to go back to Ready.");
+        Serial.println("Press the button or type x to go back to Ready.");
         endShown = true;
       }
       serialStopCheck();
+      if (buttonPressed()) resetRequested = true;   // the button also goes back to Ready
       if (resetRequested) backToReady();
       break;
 
@@ -415,21 +432,23 @@ void loop()
       allOff();
       if (!endShown) {
         showMessage("FAULT", faultStage);
-        Serial.println("The line(s) above FAULT say why. Type x (or press RST) to start again.");
+        Serial.println("The line(s) above FAULT say why. Press the button or type x to start again.");
         endShown = true;
       }
       serialStopCheck();
+      if (buttonPressed()) resetRequested = true;   // the button also goes back to Ready
       if (resetRequested) backToReady();
       break;
 
     case STAGE_ESTOP:
       allOff();
       if (!endShown) {
-        showMessage("E-STOP", "Type x");
-        Serial.println("Stopped. Type x (or press RST) to go back to Ready.");
+        showMessage("STOPPED", "Press btn");
+        Serial.println("Stopped. Press the button or type x to go back to Ready.");
         endShown = true;
       }
       serialStopCheck();
+      if (buttonPressed()) resetRequested = true;   // the button also goes back to Ready
       if (resetRequested) backToReady();
       break;
   }
