@@ -33,6 +33,7 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 | `3` | pH pump 3 s | check flow (19 mL/min ≈ 0.95 mL in 3 s) |
 | `4` | mixer 5 s | check the stirrer spins |
 | `5` | one nutrient dose (the drum motion repeated `DRUM_CYCLES_PER_DOSE` = 5 times) | weigh 10 doses → `DRUM_GRAMS_PER_DUMP` (or `DRUM_GRAMS_PER_TURN` for an FS90R) |
+| `b` | button check: for 10 s, prints which pin changes when you press the button | find where the START/STOP button is wired |
 | `v` | sweep the dispenser servo slowly 0° → 180° → 0° | check the servo responds |
 | `t` | read TDS | check the probe |
 | `p` | read pH + volts | check the probe (should read ~7 in the pH 7 buffer; slope volts are already measured) |

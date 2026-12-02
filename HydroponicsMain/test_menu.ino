@@ -9,6 +9,7 @@
     5  one nutrient dose (one drum pocket: one turn, or one swing)
     r  empty the growth tank: return pump for RETURN_TIME_MS
     v  sweep the dispenser servo slowly 0 -> 180 -> 0 (checks it responds)
+    b  button check: for 10 s, shows which pin changes when you press the button
     t  read TDS (ppm)
     p  read pH (and the raw volts, for calibration)
     l  read the level sensor (only if USE_LEVEL_SENSOR = true)
@@ -26,9 +27,49 @@ void printTestMenu()
   Serial.println(" 1 fill pump 3 s    2 return pump 3 s    3 pH pump 3 s");
   Serial.println(" 4 mixer 5 s        5 one nutrient dose  r empty growth tank");
   Serial.println(" t read TDS         p read pH + volts    v sweep the servo");
+  Serial.println(" b button check (10 s: press the button, see which pin it is)");
   Serial.println(" g START the cycle  h show this menu   s STOP (any time)");
   Serial.println(" x back to Ready after STOP / FAULT / finished (instead of RST)");
   Serial.println("==================================================");
+}
+
+/* Test key b: for 10 s, print every change on the free analog pins A0, A1, A4, A5 (pull-ups on).
+   Press and let go of the button: the pin that shows PRESSED is the one it's wired to.
+   (A2 and A3 are left alone - they're the TDS and pH probes.) */
+void buttonCheck()
+{
+  const int pins[4] = { A0, A1, A4, A5 };
+  const char *names[4] = { "A0", "A1", "A4", "A5" };
+  int last[4];
+  for (int i = 0; i < 4; i++) {
+    pinMode(pins[i], INPUT_PULLUP);
+    last[i] = digitalRead(pins[i]);
+  }
+  Serial.print("  button check for 10 s - the START button should be on ");
+  Serial.println(START_PIN == A1 ? "A1" : "the pin in pins.h");
+  for (int i = 0; i < 4; i++) {
+    Serial.print("  "); Serial.print(names[i]);
+    Serial.println(last[i] == LOW ? " is LOW now (pressed, or wired straight to GND)" : " is HIGH now (not pressed)");
+  }
+  Serial.println("  press and let go of the button a few times...");
+  unsigned long start = millis();
+  bool any = false;
+  while (millis() - start < 10000UL) {
+    for (int i = 0; i < 4; i++) {
+      int v = digitalRead(pins[i]);
+      if (v != last[i]) {
+        last[i] = v;
+        any = true;
+        Serial.print("  "); Serial.print(names[i]);
+        Serial.println(v == LOW ? " PRESSED" : " released");
+      }
+    }
+    if (!waitMs(10)) return;
+  }
+  if (!any) {
+    Serial.println("  no pin changed: the button isn't reaching A0, A1, A4 or A5 - check the wires and turn the button 90 degrees");
+  }
+  Serial.println("  button check done");
 }
 
 void testPump(AF_DCMotor &pump, const char name[])
@@ -75,6 +116,11 @@ bool testMenuPoll()
       }
       dispenseOnce();
       Serial.println("  one dose done");
+      break;
+
+    case 'b': case 'B':
+      showMessage("Test", "Button");
+      buttonCheck();
       break;
 
     case 'v': case 'V':
