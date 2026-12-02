@@ -12,6 +12,7 @@
     p  read pH (and the raw volts, for calibration)
     l  read the level sensor (only if USE_LEVEL_SENSOR = true)
     g  start the full cycle (same as the START button)
+    s  STOP everything, any time (same as the emergency stop button; press RST to restart)
     h  show this menu again
   The emergency stop works during every test.
 */
@@ -23,7 +24,7 @@ void printTestMenu()
   Serial.println(" 1 fill pump 3 s    2 return pump 3 s    3 pH pump 3 s");
   Serial.println(" 4 mixer 5 s        5 one nutrient dose  r empty growth tank");
   Serial.println(" t read TDS         p read pH + volts");
-  Serial.println(" g START the cycle  h show this menu");
+  Serial.println(" g START the cycle  h show this menu   s STOP (any time)");
   Serial.println("==================================================");
 }
 
