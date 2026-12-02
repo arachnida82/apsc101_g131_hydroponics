@@ -51,7 +51,7 @@ The probes change by the right amount but can start from odd values. With `ZERO_
 
 - `TANK_L`: litres of **water** in the mixing tank (about 0.090), not the container size.
 - `DRUM_GRAMS_PER_TURN`: run `5` ten times onto a scale and divide by 10. At boot the Serial Monitor prints how many ppm one pocket adds, and warns if one pocket is bigger than the whole TDS band.
-- `HALF_TURN_MS`: how long the FS90R spins for about half a drum turn (0 → 180). Each dose spins forward that long, then back the same amount. Check with `v`.
+- `DRUM_TURN_DEG` (190°): how far each dose turns the drum, forward then back. `MS_PER_180_DEG`: how long the FS90R takes for 180°; tune it with `v` until the turn matches `DRUM_TURN_DEG`.
 - `DRUM_FILL_ANGLE` / `DRUM_DUMP_ANGLE`: set to the drum's full 0° / 180° swing. If the servo buzzes at either end, move that angle in by 5.
 - `PPM_PER_GPL`: ppm rise per g/L of your nutrient (dissolve a known amount and read TDS).
 - `V_NEUTRAL` / `V_ACIDIC`: pH volts in the pH 7.00 and 4.01 buffers.

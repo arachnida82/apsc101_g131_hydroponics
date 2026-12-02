@@ -80,8 +80,10 @@ const int   MAX_NUTRIENT_ATTEMPTS = 8;   // give up after this many doses (jam /
 // the same amount (pocket refills under the hopper) - the same motion as the old 0-180 swing.
 // Red = 5V, brown = GND, orange = signal on pin 23.
 const float DRUM_GRAMS_PER_TURN = 0.5;       // grams per pocket (one out-and-back): run test 5 ten times onto a scale, divide by 10   CALIBRATE
-const unsigned long HALF_TURN_MS = 300;      // spin time for about HALF a turn (0 -> 180) at FWD_US / REV_US. Use test v:
-                                             // too little movement -> raise it, too much -> lower it   CALIBRATE
+const float DRUM_TURN_DEG = 190.0;          // how far each dose turns the drum, out and back (degrees)
+const unsigned long MS_PER_180_DEG = 300;    // FS90R spin time for 180 degrees at FWD_US / REV_US. Use test v:
+                                             // if it turns less than it should, raise it; more, lower it   CALIBRATE
+const unsigned long DRUM_TURN_MS = (unsigned long)(MS_PER_180_DEG * DRUM_TURN_DEG / 180.0 + 0.5);  // = spin time per move
 const unsigned long TURN_PAUSE_MS = 400;     // pause between turns so the pocket refills
 const int   MAX_TURNS_PER_DOSE  = 10;        // cap on turns in one dose
 const int   STOP_US             = 1500;      // stopped (turn the screw under the servo if it creeps)

@@ -70,11 +70,11 @@ bool drumTurn()
 {
     if (estopPressed) return false;
     dispenser.writeMicroseconds(FWD_US);       // half a turn forward: pocket over the outlet, empties
-    bool ok = waitMs(HALF_TURN_MS);
+    bool ok = waitMs(DRUM_TURN_MS);
     dispenserStop();
     if (!ok || !waitMs(300)) return false;     // let the granules fall out
     dispenser.writeMicroseconds(REV_US);       // half a turn back: pocket under the hopper, refills
-    ok = waitMs(HALF_TURN_MS);
+    ok = waitMs(DRUM_TURN_MS);
     dispenserStop();
     return ok && waitMs(TURN_PAUSE_MS);
 }
@@ -86,16 +86,16 @@ void servoSweepTest()
     Serial.print("  sweeping the servo on pin ");
     Serial.println(AUGER_PIN);
     if (SERVO_IS_CONTINUOUS) {
-        Serial.print("  FS90R: forward for "); Serial.print(HALF_TURN_MS); Serial.println(" ms (should be about half a turn)");
+        Serial.print("  FS90R: forward for "); Serial.print(DRUM_TURN_MS); Serial.print(" ms (should be about "); Serial.print(DRUM_TURN_DEG, 0); Serial.println(" degrees)");
         dispenser.writeMicroseconds(FWD_US);
-        bool ok = waitMs(HALF_TURN_MS);
+        bool ok = waitMs(DRUM_TURN_MS);
         dispenserStop();
         if (!ok || !waitMs(1000)) return;
         Serial.println("  back the same amount");
         dispenser.writeMicroseconds(REV_US);
-        waitMs(HALF_TURN_MS);
+        waitMs(DRUM_TURN_MS);
         dispenserStop();
-        Serial.println("  sweep done - change HALF_TURN_MS in config.h if it wasn't about half a turn");
+        Serial.println("  sweep done - change MS_PER_180_DEG in config.h if it turned too little or too far");
         return;
     }
     for (int a = 0; a <= 180; a += 10) {
