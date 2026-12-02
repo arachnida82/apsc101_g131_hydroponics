@@ -80,7 +80,9 @@ const int   MAX_NUTRIENT_ATTEMPTS = 8;   // give up after this many doses (jam /
 // the same amount (pocket refills under the hopper) - the same motion as the old 0-180 swing.
 // Red = 5V, brown = GND, orange = signal on pin 23.
 const float DRUM_GRAMS_PER_TURN = 0.5;       // grams per pocket (one out-and-back): run test 5 ten times onto a scale, divide by 10   CALIBRATE
-const float DRUM_TURN_DEG = 360.0;          // how far each dose spins the drum forward (degrees)
+const float DRUM_TURN_DEG = 340.0;          // how far each dose spins the drum (degrees), forward then the same back.
+                                             // Was 360: it went past the hole, so the pause missed it. If the pause
+                                             // still misses: past the hole -> lower this; short of it -> raise it
 const bool  DRUM_TURN_BACK = true;          // true = after the pause, spin back the same amount to where it started
                                              // (360 forward, pause, 360 back). false = forward only
 const unsigned long DRUM_DUMP_PAUSE_MS = 500; // pause between the forward spin and the spin back
