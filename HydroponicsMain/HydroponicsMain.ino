@@ -217,7 +217,26 @@ bool estopActive()
   if (digitalRead(ESTOP_PIN) == LOW) {
     estopPressed = true;
   }
+  serialStopCheck();
   return estopPressed;
+}
+
+/* Typing s in the Serial Monitor works like the emergency stop button.
+   During a cycle every other key is thrown away so it can't block the s.
+   On the Ready screen only an s is taken, so the test menu keys still work. */
+void serialStopCheck()
+{
+  while (Serial.available() > 0) {
+    char c = Serial.peek();
+    if (c == 's' || c == 'S') {
+      Serial.read();
+      if (!estopPressed) Serial.println("STOP typed in the Serial Monitor");
+      estopPressed = true;
+      return;
+    }
+    if (stage == STAGE_READY) return;   // leave the key for the test menu
+    Serial.read();                     // mid-cycle: ignore other keys
+  }
 }
 
 /* Use this instead of delay(). Waits ms milliseconds and returns true,
@@ -298,7 +317,7 @@ void loop()
     allOff();
     stage = STAGE_ESTOP;
     endShown = false;
-    Serial.println("EMERGENCY STOP pressed - cycle terminated. Reset the Arduino to start again.");
+    Serial.println("EMERGENCY STOP (button or s) - cycle terminated. Press RST on the Arduino to start again.");
   }
 
   bool ok;

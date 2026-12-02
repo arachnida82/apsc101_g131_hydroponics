@@ -37,6 +37,7 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 | `p` | read pH + volts | check the probe (should read ~7 in the pH 7 buffer; slope volts are already measured) |
 | `r` | empty the growth tank | runs the return pump for `RETURN_TIME_MS` |
 | `g` | start the cycle | |
+| `s` | **STOP** everything, any time, even mid-cycle | same as the emergency stop button; press RST to restart |
 
 ## 2.0: shifted starting point
 
