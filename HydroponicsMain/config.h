@@ -60,7 +60,7 @@ const float TDS_MIN_VALID = 5.0;
 const float TDS_MAX_VALID = 2000.0;
 
 /* =====================================================================================
-   Nutrient dispenser (drum dispenser, servo on SERVO_2)
+   Nutrient dispenser (drum dispenser, servo signal on pin 23)
    ===================================================================================== */
 // true  = FS90R continuous-rotation servo. The drum turns a whole number of times and
 //         each turn drops one drum-pocket of nutrient.
@@ -75,7 +75,7 @@ const float MIN_RISE_PPM  = 10.0;   // a smaller rise than this = nothing came o
 const int   MAX_NUTRIENT_ATTEMPTS = 8;   // give up after this many doses (jam / empty bottle)
 
 // --- turning drum (FS90R, SERVO_IS_CONTINUOUS = true) ---
-// Red = 5V, brown = GND, orange = signal on SERVO_2.
+// Red = 5V, brown = GND, orange = signal on pin 23.
 const float DRUM_GRAMS_PER_TURN = 0.5;       // grams per drum turn: run test 5 ten times onto a scale, divide by 10   CALIBRATE
 const unsigned long MS_PER_TURN = 600;       // time for ONE drum turn at FWD_US   CALIBRATE
 const unsigned long TURN_PAUSE_MS = 400;     // pause between turns so the pocket refills

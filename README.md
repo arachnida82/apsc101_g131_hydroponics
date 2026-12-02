@@ -70,7 +70,7 @@ Two switches cover the two set-up choices:
 | Diaphragm pump (on growth tank lid) | shield **M2** |
 | Peristaltic pump (NaHCO₃) | shield **M3** |
 | Mixer DC motor (gearbox → magnetic stirrer) | shield **M4** |
-| SG90 drum dispenser servo | shield **SERVO_2** (pin 9) |
+| SG90 drum dispenser servo | signal on **pin 23** (red 5V, brown GND) |
 | TDS board | **A2** |
 | pH board | **A3** |
 | Liquid level sensor | not used (fill and return are timed; `USE_LEVEL_SENSOR = false`) |

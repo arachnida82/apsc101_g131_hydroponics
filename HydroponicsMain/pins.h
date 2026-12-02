@@ -12,7 +12,7 @@ const int PH_SENSOR_PIN   = A3;   // pH sensor board
 const int LEVEL_PIN       = 30;   // liquid level sensor in the growth tank (digital: water there / not there)
 
 /* Servo */
-const int AUGER_PIN       = 9;    // drum dispenser servo (FS90R or SG90) on the shield's SERVO_2 header (= pin 9)
+const int AUGER_PIN       = 23;   // drum dispenser SG90 servo: orange signal wire on digital pin 23 (red 5V, brown GND)
 
 /* Motor shield ports (the pumps are on the shield's M ports, driven with AF_DCMotor) */
 const int SUB_PUMP_PORT    = 1;   // submersible pump on M1 (sits in the growth tank)
