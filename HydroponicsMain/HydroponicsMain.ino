@@ -224,10 +224,17 @@ bool estopActive()
 /* Typing s in the Serial Monitor works like the emergency stop button.
    During a cycle every other key is thrown away so it can't block the s.
    On the Ready screen only an s is taken, so the test menu keys still work. */
+bool resetRequested = false;   // x typed after a STOP, FAULT or finished cycle
+
 void serialStopCheck()
 {
   while (Serial.available() > 0) {
     char c = Serial.peek();
+    if ((c == 'x' || c == 'X') && (stage == STAGE_DONE || stage == STAGE_FAULT || stage == STAGE_ESTOP)) {
+      Serial.read();
+      resetRequested = true;          // loop() goes back to Ready (like pressing RST)
+      return;
+    }
     if (c == 's' || c == 'S') {
       Serial.read();
       if (!estopPressed) Serial.println("STOP typed in the Serial Monitor");
@@ -262,6 +269,25 @@ bool startPressed()
     return digitalRead(START_PIN) == LOW;
   }
   return false;
+}
+
+/* x in the Serial Monitor: back to Ready without pressing RST */
+void backToReady()
+{
+  resetRequested = false;
+  if (digitalRead(ESTOP_PIN) == LOW) {
+    Serial.println("Release the emergency stop button first, then type x again");
+    return;
+  }
+  estopPressed = false;
+  allOff();
+  dispenserHome();
+  clearOffsets();
+  stage = STAGE_READY;
+  readyShown = false;
+  endShown = false;
+  Serial.println("Reset - back to Ready");
+  printTestMenu();
 }
 
 void setup()
@@ -317,7 +343,7 @@ void loop()
     allOff();
     stage = STAGE_ESTOP;
     endShown = false;
-    Serial.println("EMERGENCY STOP (button or s) - cycle terminated. Press RST on the Arduino to start again.");
+    Serial.println("EMERGENCY STOP (button or s) - cycle terminated.");
   }
 
   bool ok;
@@ -378,25 +404,33 @@ void loop()
       allOff();
       if (!endShown) {
         showMessage("Cycle", "complete");
+        Serial.println("Type x to go back to Ready.");
         endShown = true;
       }
+      serialStopCheck();
+      if (resetRequested) backToReady();
       break;
 
     case STAGE_FAULT:
       allOff();
       if (!endShown) {
         showMessage("FAULT", faultStage);
-        Serial.println("The line(s) above FAULT say why. Reset the Arduino to start again.");
+        Serial.println("The line(s) above FAULT say why. Type x (or press RST) to start again.");
         endShown = true;
       }
+      serialStopCheck();
+      if (resetRequested) backToReady();
       break;
 
     case STAGE_ESTOP:
       allOff();
       if (!endShown) {
-        showMessage("E-STOP", "Press RST");
+        showMessage("E-STOP", "Type x");
+        Serial.println("Stopped. Type x (or press RST) to go back to Ready.");
         endShown = true;
       }
+      serialStopCheck();
+      if (resetRequested) backToReady();
       break;
   }
 }

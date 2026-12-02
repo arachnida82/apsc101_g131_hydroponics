@@ -33,11 +33,13 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 | `3` | pH pump 3 s | check flow (19 mL/min ≈ 0.95 mL in 3 s) |
 | `4` | mixer 5 s | check the stirrer spins |
 | `5` | one nutrient dose (one drum pocket) | weigh 10 doses → `DRUM_GRAMS_PER_DUMP` (or `DRUM_GRAMS_PER_TURN` for an FS90R) |
+| `v` | sweep the dispenser servo slowly 0° → 180° → 0° | check the servo responds |
 | `t` | read TDS | check the probe |
 | `p` | read pH + volts | check the probe (should read ~7 in the pH 7 buffer; slope volts are already measured) |
 | `r` | empty the growth tank | runs the return pump for `RETURN_TIME_MS` |
 | `g` | start the cycle | |
-| `s` | **STOP** everything, any time, even mid-cycle | same as the emergency stop button; press RST to restart |
+| `s` | **STOP** everything, any time, even mid-cycle | same as the emergency stop button |
+| `x` | back to **Ready** after a STOP, a FAULT or a finished cycle | instead of pressing RST |
 
 ## 2.0: shifted starting point
 

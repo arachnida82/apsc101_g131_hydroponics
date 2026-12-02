@@ -74,6 +74,42 @@ bool drumTurn()
     return ok && waitMs(TURN_PAUSE_MS);
 }
 
+// Test key v: sweep the servo slowly 0 -> 180 -> 0 in 10 degree steps, printing each angle,
+// so you can see whether it responds at all.
+void servoSweepTest()
+{
+    Serial.print("  sweeping the servo on pin ");
+    Serial.println(AUGER_PIN);
+    if (SERVO_IS_CONTINUOUS) {
+        dispenser.writeMicroseconds(FWD_US);
+        waitMs(1000);
+        dispenserHome();
+        return;
+    }
+    for (int a = 0; a <= 180; a += 10) {
+        dispenser.write(a);
+        Serial.print("  "); Serial.println(a);
+        if (!waitMs(150)) return;
+    }
+    for (int a = 180; a >= 0; a -= 10) {
+        dispenser.write(a);
+        Serial.print("  "); Serial.println(a);
+        if (!waitMs(150)) return;
+    }
+    dispenserHome();
+    Serial.println("  sweep done");
+}
+
+// Put the drum back at its fill position (used when going back to Ready)
+void dispenserHome()
+{
+    if (SERVO_IS_CONTINUOUS) {
+        dispenser.writeMicroseconds(STOP_US);
+    } else {
+        dispenser.write(DRUM_FILL_ANGLE);
+    }
+}
+
 // SG90: one drum swing FILL -> DUMP (pocket empties) -> back to FILL (pocket refills).
 // Returns false if the emergency stop was pressed.
 bool drumDump()
