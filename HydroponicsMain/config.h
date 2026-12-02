@@ -99,9 +99,9 @@ const int   REV_US              = 700;       // backward at FULL speed
                                              // (full speed both ways = the same speed both ways, even if the
                                              //  servo's real stop point isn't exactly 1500 - that mismatch is
                                              //  what made it drift a little further every out-and-back)
-const long  REV_TRIM_MS = 0;                 // added to the BACK spin to cancel any drift that's left. Use test d:
-                                             // ends up further BACK each time -> make it negative (e.g. -10);
-                                             // ends up further FORWARD -> positive (e.g. 10)   CALIBRATE
+const long  REV_TRIM_MS = -10;               // BACK spin is this much shorter than forward: it was going slightly too far
+                                             // back each time (hole showed whole, 2/3, 1/2, 1/4...). Still creeping the
+                                             // same way -> more negative (-15, -20); creeping the other way -> less (-5)
 const unsigned long JOG_MS = 25;             // one nudge with test keys [ and ] (to put the drum back home by hand)
 
 // --- swinging drum (normal SG90, SERVO_IS_CONTINUOUS = false) ---
