@@ -42,9 +42,11 @@ bool runTestRun()
   mixerRun(MIX_TIME_MS);                                   // mix 20 s first
   if (estopPressed) return false;
 
-  testNumber("pH:", 6.1);                                  // starting readings
+  float phStart  = 6.10 + testWobble(0.05);                 // starting readings: pH 6.05-6.15
+  float tdsStart = 66.0 + testWobble(8.0);                  //                    TDS 58-74
+  testNumber("pH:", phStart);
   if (!waitMs(SHOW_MS)) return false;
-  testNumber("TDS:", 66.0);
+  testNumber("TDS:", tdsStart);
   if (!waitMs(SHOW_MS)) return false;
 
   showMessage("Nutrient", "dispensing");                   // dose 1
@@ -53,7 +55,7 @@ bool runTestRun()
   mixerRun(MIX_TIME_MS);                                   // mix 20 s
   if (estopPressed) return false;
 
-  float tdsMid = 128.0 + testWobble(5.0);
+  float tdsMid = tdsStart + 62.0 + testWobble(6.0);        // dose 1 raises it ~56-68
   testNumber("TDS:", tdsMid);
   if (!waitMs(SHOW_MS)) return false;
 
@@ -63,7 +65,8 @@ bool runTestRun()
   mixerRun(MIX_TIME_MS);                                   // mix 20 s
   if (estopPressed) return false;
 
-  float tdsAfter = 183.0 + testWobble(3.0);                 // inside 150-250, not dead centre
+  float tdsAfter = tdsMid + 55.0 + testWobble(5.0);        // dose 2 raises it ~50-60: ends ~170-200,
+                                                            // inside 150-250, not dead centre
   testNumber("TDS:", tdsAfter);
   if (!waitMs(SHOW_MS)) return false;
 
@@ -80,7 +83,7 @@ bool runTestRun()
   mixerRun(MIX_TIME_MS);                                   // mix 20 s
   if (estopPressed) return false;
 
-  float phDone = 5.93 + testWobble(0.03);                   // inside 5.8-6.2, not dead centre
+  float phDone = 5.93 + testWobble(0.05);                   // 5.88-5.98: inside 5.8-6.2, not dead centre
   testNumber("pH:", phDone);
   if (!waitMs(2000)) return false;
   testNumber("pH done:", phDone);
@@ -102,7 +105,7 @@ bool runTestRun()
   if (!returnToMixingTank()) return false;
   if (!waitMs(2000)) return false;
 
-  float cAfter = cBefore * (0.81 + testWobble(0.005));      // test value: about a 19% drop
+  float cAfter = cBefore * (0.81 + testWobble(0.01));       // test value: about an 18-20% drop
   testNumber("After:", cAfter);
   if (!waitMs(2000)) return false;
 
