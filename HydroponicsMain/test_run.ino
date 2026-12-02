@@ -102,7 +102,10 @@ bool runTestRun()
   if (!returnToMixingTank()) return false;
   if (!waitMs(2000)) return false;
 
-  float cAfter = cBefore * (0.80 + testWobble(0.03));       // 8. resin took out about 20%
+  // resin model from the portfolio (Section 5.3): C = C0 * e^(-k t), k about 0.0021 1/s,
+  // so the drop matches the soak time: ~3% for a 15 s soak, ~22% for 120 s
+  float kModel = 0.0021 + testWobble(0.0002);
+  float cAfter = cBefore * exp(-kModel * SOAK_TIME_S);
   testNumber("After:", cAfter);
   if (!waitMs(2000)) return false;
 
