@@ -85,6 +85,10 @@ bool drumTurn()
 // Back spin time = forward time + REV_TRIM_MS (trim cancels drift that's left over)
 unsigned long backTurnMs()
 {
+    if (DRUM_HOME_STOP) {
+        // spin back a bit too far on purpose: the arm stops against the bump = exact home
+        return (unsigned long)(DRUM_TURN_MS * HOME_OVERDRIVE + 0.5);
+    }
     long t = (long)DRUM_TURN_MS + REV_TRIM_MS;
     return t < 0 ? 0 : (unsigned long)t;
 }

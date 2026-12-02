@@ -99,10 +99,20 @@ const int   REV_US              = 700;       // backward at FULL speed
                                              // (full speed both ways = the same speed both ways, even if the
                                              //  servo's real stop point isn't exactly 1500 - that mismatch is
                                              //  what made it drift a little further every out-and-back)
-const long  REV_TRIM_MS = -10;               // BACK spin is this much shorter than forward: it was going slightly too far
-                                             // back each time (hole showed whole, 2/3, 1/2, 1/4...). Still creeping the
-                                             // same way -> more negative (-15, -20); creeping the other way -> less (-5)
+const long  REV_TRIM_MS = -25;               // BACK spin is this much shorter than forward: it was going too far back
+                                             // each cycle (about 20 degrees per cycle in the photos)
+                                             // Still creeping the same way -> more negative (-30, -35);
+                                             // creeping the other way -> less negative (-20, -15)
 const unsigned long JOG_MS = 25;             // one nudge with test keys [ and ] (to put the drum back home by hand)
+
+// --- exact home with a physical stop (optional, same FS90R) ---
+// Glue, tape or screw a small bump on the housing exactly where the servo arm sits at home.
+// With DRUM_HOME_STOP = true, every back spin runs HOME_OVERDRIVE times as long as the forward
+// spin, so the arm always ends pressed against the bump = exactly home, every cycle, no drift.
+// The forward turn must stay under 360 so it never hits the bump on the way out
+// (e.g. DRUM_TURN_DEG = 180 to 200).
+const bool  DRUM_HOME_STOP = false;          // true once the bump is in place
+const float HOME_OVERDRIVE = 1.25;           // back spin = 1.25 x forward (keeps pushing a moment at the bump)
 
 // --- swinging drum (normal SG90, SERVO_IS_CONTINUOUS = false) ---
 const int   DRUM_FILL_ANGLE     = 0;     // pocket under the hopper (fills with granules)
