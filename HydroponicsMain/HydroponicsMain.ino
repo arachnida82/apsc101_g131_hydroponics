@@ -142,7 +142,8 @@ float phOffset = 0;
 
 float readTDS()
 {
-  return readTDSRaw() + tdsOffset;
+  float t = readTDSRaw() + tdsOffset;
+  return t < 0 ? 0 : t;             // TDS can never be below 0
 }
 
 void clearOffsets()
@@ -154,8 +155,14 @@ void clearOffsets()
 void zeroSensors()
 {
   if (!ZERO_AT_START) return;
-  float t = readTDSRaw();
-  float p = readPHRaw();
+  // average 3 readings of each so one jumpy reading doesn't set a bad shift
+  float t = 0, p = 0;
+  for (int i = 0; i < 3; i++) {
+    t += readTDSRaw();
+    p += readPHRaw();
+  }
+  t /= 3.0;
+  p /= 3.0;
   tdsOffset = START_TDS - t;
   phOffset  = START_PH - p;
   Serial.print("2.0 offsets: real TDS ");

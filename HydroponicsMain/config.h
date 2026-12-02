@@ -47,7 +47,7 @@ const bool MIX_BEFORE_FIRST_READ = true;
 /* =====================================================================================
    TDS
    ===================================================================================== */
-const int   NUM_READINGS = 10;     // TDS readings averaged together
+const int   NUM_READINGS = 30;     // TDS readings averaged together (more = steadier, 1.5 s per reading)
 const float VREF         = 5.0;    // Arduino Mega voltage
 const float WATER_TEMP   = 25.0;   // water temperature in degrees C
 

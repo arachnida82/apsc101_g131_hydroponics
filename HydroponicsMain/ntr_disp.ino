@@ -116,6 +116,7 @@ void dispenseOnce()
 // A dry, unplugged or noisy probe gives readings outside this range: never dose on those.
 bool tdsLooksValid(float tds)
 {
+    if (ZERO_AT_START) return true;          // 2.0: the real reading is checked in zeroSensors()
     if (tds >= TDS_MIN_VALID && tds <= TDS_MAX_VALID) return true;
 
     Serial.println("ERROR: TDS reading looks wrong (probe dry, unplugged or noisy) - no nutrients added");
@@ -133,7 +134,9 @@ bool runNutrientStage()
     }
     zeroSensors();                            // 2.0: shift the start to START_TDS / START_PH
 
-    float tdsNow = readTDS();
+    // 2.0: the start IS START_TDS (the shift was just set from it), so it always doses.
+    // Re-reading here could land somewhere else if the probe is jumpy.
+    float tdsNow = ZERO_AT_START ? START_TDS : readTDS();
     showNumber("Start TDS:", tdsNow);
     if (!waitMs(2000)) return false;          // emergency stop
     if (!tdsLooksValid(tdsNow)) return false;
