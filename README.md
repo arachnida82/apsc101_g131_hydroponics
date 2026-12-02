@@ -22,7 +22,7 @@ An **emergency stop** button ends the cycle in any stage. The OLED shows what is
 
 ## Using it
 
-After power-up or reset the OLED shows **Ready – Press START**. Nothing moves until you press the **START/STOP button** (A1) or type **`g`** in the Serial Monitor. The same button **stops** a running cycle, and pressed again after a stop it goes back to Ready. That way, uploading code never fires the pumps on the bench.
+After power-up or reset the OLED shows **Ready – Press START**. Nothing moves until you press the **START/STOP button** (A0) or type **`g`** in the Serial Monitor. The same button **stops** a running cycle, and pressed again after a stop it goes back to Ready. That way, uploading code never fires the pumps on the bench.
 
 While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **test menu**:
 
@@ -33,6 +33,7 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 | `3` | pH pump 3 s | check flow (19 mL/min ≈ 0.95 mL in 3 s) |
 | `4` | mixer 5 s | check the stirrer spins |
 | `5` | one nutrient dose (the drum motion repeated `DRUM_CYCLES_PER_DOSE` = 5 times) | weigh 10 doses → `DRUM_GRAMS_PER_DUMP` (or `DRUM_GRAMS_PER_TURN` for an FS90R) |
+| `b` | button check: for 10 s, prints which pin changes when you press the button | find where the START/STOP button is wired |
 | `v` | sweep the dispenser servo slowly 0° → 180° → 0° | check the servo responds |
 | `t` | read TDS | check the probe |
 | `p` | read pH + volts | check the probe (should read ~7 in the pH 7 buffer; slope volts are already measured) |
@@ -76,7 +77,7 @@ Two switches cover the two set-up choices:
 | TDS board | **A2** |
 | pH board | **A3** |
 | Liquid level sensor | not used (fill and return are timed; `USE_LEVEL_SENSOR = false`) |
-| START/STOP button (normally-open, other leg to GND) | **A1** |
+| START/STOP button (normally-open, other leg to GND) | **A0** |
 | Optional separate emergency stop (normally-open, to GND) | **pin 2** (not wired on the build) |
 | OLED 128×64 I²C | **SDA 20, SCL 21**, 5V, GND |
 

@@ -271,6 +271,7 @@ bool waitMs(unsigned long ms)
    let go), debounced, so holding it while the cycle starts doesn't stop it straight away. */
 bool btnRaw = false;            // last raw reading (true = down)
 bool btnDown = false;           // debounced state
+bool btnArmed = false;          // becomes true once the button has been seen let go
 unsigned long btnChanged = 0;
 
 bool buttonPressed()
@@ -282,7 +283,11 @@ bool buttonPressed()
   }
   if (millis() - btnChanged >= 30 && btnDown != btnRaw) {
     btnDown = btnRaw;
-    return btnDown;               // true only on a new press
+    if (!btnDown) {
+      btnArmed = true;            // seen released: presses count from now on
+      return false;
+    }
+    return btnArmed;              // true only on a new press, and never before it was let go once
   }
   return false;
 }
@@ -315,6 +320,13 @@ void setup()
     attachInterrupt(digitalPinToInterrupt(ESTOP_PIN), estopISR, FALLING);
   }
   pinMode(START_PIN, INPUT_PULLUP);
+  delay(5);
+  if (digitalRead(START_PIN) == LOW) {
+    Serial.println("WARNING: the START/STOP button reads PRESSED at start-up. It will be ignored until it reads");
+    Serial.println("         released - if it never does, turn the button a quarter turn on the breadboard.");
+  } else {
+    btnArmed = true;
+  }
   if (TDS_POWER_PIN >= 0) {
     pinMode(TDS_POWER_PIN, OUTPUT);
     tdsPower(false);
