@@ -64,20 +64,19 @@ void dispenserStop()
     }
 }
 
-// FS90R: one full drum turn (drops one pocket), then a pause so the pocket refills.
-// Returns false if the emergency stop was pressed.
+// FS90R: one pocket = spin forward DRUM_TURN_DEG, pause, then (if DRUM_TURN_BACK) spin back the
+// same amount to where it started. Returns false if the emergency stop was pressed.
 bool drumTurn()
 {
     if (estopPressed) return false;
     dispenser.writeMicroseconds(FWD_US);       // forward: pocket passes over the outlet, empties
     bool ok = waitMs(DRUM_TURN_MS);
     dispenserStop();
-    if (DRUM_TURN_DEG >= 360.0) {
-        // a full turn already brings the pocket back under the hopper: no need to turn back
+    if (!DRUM_TURN_BACK) {
         return ok && waitMs(TURN_PAUSE_MS);
     }
-    if (!ok || !waitMs(300)) return false;     // let the granules fall out
-    dispenser.writeMicroseconds(REV_US);       // half a turn back: pocket under the hopper, refills
+    if (!ok || !waitMs(DRUM_DUMP_PAUSE_MS)) return false;   // pause: let the granules fall out
+    dispenser.writeMicroseconds(REV_US);       // back the same amount: drum returns to where it started
     ok = waitMs(DRUM_TURN_MS);
     dispenserStop();
     return ok && waitMs(TURN_PAUSE_MS);
@@ -94,11 +93,11 @@ void servoSweepTest()
         dispenser.writeMicroseconds(FWD_US);
         bool ok = waitMs(DRUM_TURN_MS);
         dispenserStop();
-        if (DRUM_TURN_DEG >= 360.0) {
-            Serial.println("  full turn done (no turn back needed) - change MS_PER_180_DEG if it wasn't one full turn");
+        if (!DRUM_TURN_BACK) {
+            Serial.println("  done (no turn back) - change MS_PER_180_DEG if the turn was off");
             return;
         }
-        if (!ok || !waitMs(1000)) return;
+        if (!ok || !waitMs(DRUM_DUMP_PAUSE_MS)) return;
         Serial.println("  back the same amount");
         dispenser.writeMicroseconds(REV_US);
         waitMs(DRUM_TURN_MS);
