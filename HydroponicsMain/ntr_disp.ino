@@ -77,9 +77,48 @@ bool drumTurn()
     }
     if (!ok || !waitMs(DRUM_DUMP_PAUSE_MS)) return false;   // pause: let the granules fall out
     dispenser.writeMicroseconds(REV_US);       // back the same amount: drum returns to where it started
-    ok = waitMs(DRUM_TURN_MS);
+    ok = waitMs(backTurnMs());
     dispenserStop();
     return ok && waitMs(TURN_PAUSE_MS);
+}
+
+// Back spin time = forward time + REV_TRIM_MS (trim cancels drift that's left over)
+unsigned long backTurnMs()
+{
+    if (DRUM_HOME_STOP) {
+        // spin back a bit too far on purpose: the arm stops against the bump = exact home
+        return (unsigned long)(DRUM_TURN_MS * HOME_OVERDRIVE + 0.5);
+    }
+    long t = (long)DRUM_TURN_MS + REV_TRIM_MS;
+    return t < 0 ? 0 : (unsigned long)t;
+}
+
+// Test keys [ and ]: nudge the drum a little back / forward, to line it up at home by hand
+void drumJog(bool forward)
+{
+    if (!SERVO_IS_CONTINUOUS) return;
+    dispenser.writeMicroseconds(forward ? FWD_US : REV_US);
+    waitMs(JOG_MS);
+    dispenserStop();
+}
+
+// Test key d: 10 out-and-backs in a row with no granule pauses, to see how far it drifts.
+// Line the drum up first (with [ and ]), run d, and see where it ends up.
+void drumDriftTest()
+{
+    Serial.println("  drift test: 10 out-and-backs - watch where the drum ends compared to where it started");
+    for (int i = 0; i < 10; i++) {
+        dispenser.writeMicroseconds(FWD_US);
+        if (!waitMs(DRUM_TURN_MS)) return;
+        dispenserStop();
+        if (!waitMs(300)) return;
+        dispenser.writeMicroseconds(REV_US);
+        if (!waitMs(backTurnMs())) return;
+        dispenserStop();
+        if (!waitMs(300)) return;
+    }
+    Serial.println("  done. Ended further BACK -> make REV_TRIM_MS negative; further FORWARD -> positive.");
+    Serial.println("  (Each 10 ms of trim is roughly 7 degrees per out-and-back at full speed.)");
 }
 
 // Test key v: sweep the servo slowly 0 -> 180 -> 0 in 10 degree steps, printing each angle,
@@ -100,7 +139,7 @@ void servoSweepTest()
         if (!ok || !waitMs(DRUM_DUMP_PAUSE_MS)) return;
         Serial.println("  back the same amount");
         dispenser.writeMicroseconds(REV_US);
-        waitMs(DRUM_TURN_MS);
+        waitMs(backTurnMs());
         dispenserStop();
         Serial.println("  sweep done - change MS_PER_180_DEG in config.h if it turned too little or too far");
         return;

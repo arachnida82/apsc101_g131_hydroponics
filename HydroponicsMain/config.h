@@ -27,7 +27,17 @@ const bool WAIT_FOR_START = true;
 // Miracle-Gro and NaHCO3 are real - only the starting point is moved. The OLED says
 // "System 2.0" at start-up and the Serial Monitor prints the real values and the shift.
 // false = plain real readings (the normal system).
-const bool  ZERO_AT_START = true;
+/* =====================================================================================
+   TEST RUN: every step, every time
+   ===================================================================================== */
+// true  = START runs every part in order no matter what the probes say: mix, nutrients, mix,
+//         peristaltic pump, mix, pH, resin capsule (fill, soak, return), TDS before/after, % drop.
+//         The TDS and pH NUMBERS are MADE UP (marked [TEST] in the Serial Monitor). For testing the
+//         hardware only - use false for real runs and for any results you report.
+// false = the normal cycle with real readings.
+const bool TEST_RUN = false;
+
+const bool  ZERO_AT_START = false;
 const float START_TDS = 50.0;      // TDS the cycle starts at (below the band, so nutrients are added)
 const float START_PH  = 6.0;       // pH the cycle starts at (inside 5.8-6.2)
 
@@ -80,20 +90,39 @@ const int   MAX_NUTRIENT_ATTEMPTS = 8;   // give up after this many doses (jam /
 // the same amount (pocket refills under the hopper) - the same motion as the old 0-180 swing.
 // Red = 5V, brown = GND, orange = signal on pin 23.
 const float DRUM_GRAMS_PER_TURN = 0.5;       // grams per pocket (one out-and-back): run test 5 ten times onto a scale, divide by 10   CALIBRATE
-const float DRUM_TURN_DEG = 360.0;          // how far each dose spins the drum forward (degrees)
+const float DRUM_TURN_DEG = 340.0;          // how far each dose spins the drum (degrees), forward then the same back.
+                                             // Was 360: it went past the hole, so the pause missed it. If the pause
+                                             // still misses: past the hole -> lower this; short of it -> raise it
 const bool  DRUM_TURN_BACK = true;          // true = after the pause, spin back the same amount to where it started
                                              // (360 forward, pause, 360 back). false = forward only
 const unsigned long DRUM_DUMP_PAUSE_MS = 500; // pause between the forward spin and the spin back
 const int   DRUM_CYCLES_PER_DOSE = 5;       // every dose repeats the whole motion (forward, pause, back) this many
                                              // times (0 = work it out from the grams needed instead)
-const unsigned long MS_PER_180_DEG = 300;    // FS90R spin time for 180 degrees at FWD_US / REV_US. Use test v:
+const unsigned long MS_PER_180_DEG = 250;    // FS90R spin time for 180 degrees at FULL speed (FWD_US / REV_US). Use test v:
                                              // if it turns less than it should, raise it; more, lower it   CALIBRATE
 const unsigned long DRUM_TURN_MS = (unsigned long)(MS_PER_180_DEG * DRUM_TURN_DEG / 180.0 + 0.5);  // = spin time per move
 const unsigned long TURN_PAUSE_MS = 400;     // pause between turns so the pocket refills
 const int   MAX_TURNS_PER_DOSE  = 10;        // cap on turns in one dose
 const int   STOP_US             = 1500;      // stopped (turn the screw under the servo if it creeps)
-const int   FWD_US              = 1700;      // forward, strong enough to avoid the weak zone near 1500
-const int   REV_US              = 1300;      // backward, same speed the other way
+const int   FWD_US              = 2300;      // forward at FULL speed
+const int   REV_US              = 700;       // backward at FULL speed
+                                             // (full speed both ways = the same speed both ways, even if the
+                                             //  servo's real stop point isn't exactly 1500 - that mismatch is
+                                             //  what made it drift a little further every out-and-back)
+const long  REV_TRIM_MS = -25;               // BACK spin is this much shorter than forward: it was going too far back
+                                             // each cycle (about 20 degrees per cycle in the photos)
+                                             // Still creeping the same way -> more negative (-30, -35);
+                                             // creeping the other way -> less negative (-20, -15)
+const unsigned long JOG_MS = 25;             // one nudge with test keys [ and ] (to put the drum back home by hand)
+
+// --- exact home with a physical stop (optional, same FS90R) ---
+// Glue, tape or screw a small bump on the housing exactly where the servo arm sits at home.
+// With DRUM_HOME_STOP = true, every back spin runs HOME_OVERDRIVE times as long as the forward
+// spin, so the arm always ends pressed against the bump = exactly home, every cycle, no drift.
+// The forward turn must stay under 360 so it never hits the bump on the way out
+// (e.g. DRUM_TURN_DEG = 180 to 200).
+const bool  DRUM_HOME_STOP = false;          // true once the bump is in place
+const float HOME_OVERDRIVE = 1.25;           // back spin = 1.25 x forward (keeps pushing a moment at the bump)
 
 // --- swinging drum (normal SG90, SERVO_IS_CONTINUOUS = false) ---
 const int   DRUM_FILL_ANGLE     = 0;     // pocket under the hopper (fills with granules)
