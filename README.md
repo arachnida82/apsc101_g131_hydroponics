@@ -42,10 +42,6 @@ While it shows Ready, open **Tools → Serial Monitor at 9600 baud** for the **t
 | `s` | **STOP** everything, any time, even mid-cycle | same as the emergency stop button |
 | `x` | back to **Ready** after a STOP, a FAULT or a finished cycle | instead of pressing RST |
 
-## 2.0: shifted starting point
-
-The probes change by the right amount but can start from odd values. With `ZERO_AT_START = true` in `config.h`, each cycle takes the real TDS and pH after the first mix and shifts them to `START_TDS` (50 ppm) and `START_PH` (6.0). Every later reading is the real reading plus that same shift, so the changes from Miracle-Gro and NaHCO₃ are real; only the starting point is moved. The OLED says **System 2.0** at start-up, and the Serial Monitor prints the real values and the shift. Set it to `false` for plain real readings.
-
 ## Tuning
 
 **Every number lives in `HydroponicsMain/config.h`** and every pin in `pins.h`. The values marked `MEASURE` / `CALIBRATE` are best guesses. Do these before the demo:

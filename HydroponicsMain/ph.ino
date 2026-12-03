@@ -27,16 +27,10 @@ float readVoltage()
 }
 
 // pH_tank = 7.00 + m * (V_tank - V_neutral)
-float readPHRaw()
-{
-  float v = readVoltage();
-  return PH_NEUTRAL + slope_m * (v - V_NEUTRAL);
-}
-
-// Real pH plus the 2.0 start-point offset (0 unless ZERO_AT_START)
 float readPH()
 {
-  float p = readPHRaw() + phOffset;
+  float v = readVoltage();
+  float p = PH_NEUTRAL + slope_m * (v - V_NEUTRAL);
   if (p < 0) p = 0;                 // pH is always 0-14
   if (p > 14) p = 14;
   return p;
