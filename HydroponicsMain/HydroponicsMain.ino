@@ -56,7 +56,7 @@ void pumpOff(AF_DCMotor &pump)
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
 
 /* ---------- Stage sequencing ---------- */
-enum Stage { STAGE_READY, STAGE_NUTRIENTS, STAGE_PH, STAGE_CAPSULE, STAGE_TESTRUN, STAGE_DONE, STAGE_FAULT, STAGE_ESTOP };
+enum Stage { STAGE_READY, STAGE_NUTRIENTS, STAGE_PH, STAGE_CAPSULE, STAGE_DONE, STAGE_FAULT, STAGE_ESTOP };
 Stage stage = STAGE_READY;
 const char *faultStage = "";   // name of the stage that failed (shown on the OLED)
 bool readyShown = false;       // "Ready" screen drawn once, not every loop
@@ -106,7 +106,7 @@ void tdsPower(bool on)
   }
 }
 
-float readTDSRaw()
+float readTDS()
 {
   if (TDS_POWER_PIN >= 0) {
     tdsPower(true);
@@ -130,53 +130,7 @@ float readTDSRaw()
   /* convert voltage to ppm (DFRobot TDS formula) */
   float tds = (133.42 * pow(v, 3) - 255.86 * pow(v, 2) + 857.39 * v) * 0.5;
 
-  return tds; // in ppm
-}
-
-/* ---------- 2.0: shift the starting point (ZERO_AT_START in config.h) ----------
-   The probes change by the right amount but start from odd values. At the start of each
-   cycle (after the first mix) zeroSensors() takes the real TDS and pH and works out an offset
-   so they read START_TDS and START_PH. Every reading after that is the REAL reading plus that
-   same offset, so the changes from Miracle-Gro and NaHCO3 are real; only the start is moved. */
-float tdsOffset = 0;
-float phOffset = 0;
-
-float readTDS()
-{
-  float t = readTDSRaw() + tdsOffset;
-  return t < 0 ? 0 : t;             // TDS can never be below 0
-}
-
-void clearOffsets()
-{
-  tdsOffset = 0;
-  phOffset = 0;
-}
-
-void zeroSensors()
-{
-  if (!ZERO_AT_START) return;
-  // average 3 readings of each so one jumpy reading doesn't set a bad shift
-  float t = 0, p = 0;
-  for (int i = 0; i < 3; i++) {
-    t += readTDSRaw();
-    p += readPHRaw();
-  }
-  t /= 3.0;
-  p /= 3.0;
-  tdsOffset = START_TDS - t;
-  phOffset  = START_PH - p;
-  Serial.print("2.0 offsets: real TDS ");
-  Serial.print(t, 1);
-  Serial.print(" ppm -> shifted by ");
-  Serial.print(tdsOffset, 1);
-  Serial.print(", real pH ");
-  Serial.print(p, 2);
-  Serial.print(" -> shifted by ");
-  Serial.println(phOffset, 2);
-  if (t < TDS_MIN_VALID || t > TDS_MAX_VALID) {
-    Serial.println("WARNING: the real TDS reading looks wrong (probe dry or unplugged?)");
-  }
+  return tds < 0 ? 0 : tds;     // in ppm (never below 0)
 }
 
 /* ---------- Turn everything off (used on a fault and when finished) ---------- */
@@ -219,7 +173,7 @@ bool estopActive()
     estopPressed = true;
   }
   serialStopCheck();
-  if ((stage == STAGE_NUTRIENTS || stage == STAGE_PH || stage == STAGE_CAPSULE || stage == STAGE_TESTRUN) && buttonPressed()) {
+  if ((stage == STAGE_NUTRIENTS || stage == STAGE_PH || stage == STAGE_CAPSULE) && buttonPressed()) {
     if (!estopPressed) Serial.println("STOP button pressed");
     estopPressed = true;         // the START/STOP button stops a running cycle
   }
@@ -303,7 +257,6 @@ void backToReady()
   estopPressed = false;
   allOff();
   dispenserHome();
-  clearOffsets();
   stage = STAGE_READY;
   readyShown = false;
   endShown = false;
@@ -343,11 +296,7 @@ void setup()
   bool gearboxOk = gearboxInit();
 
   allOff();
-  if (ZERO_AT_START) {
-    showMessage("System 2.0", "Starting");
-  } else {
-    showMessage("System", "Starting");
-  }
+  showMessage("System", "Starting");
   waitMs(2000);
 
   /* gearbox model says the motor cannot drive the mixer: do not start the cycle */
@@ -360,7 +309,7 @@ void setup()
     stage = STAGE_READY;
     printTestMenu();                 // test_menu.ino
   } else {
-    stage = TEST_RUN ? STAGE_TESTRUN : STAGE_NUTRIENTS;
+    stage = STAGE_NUTRIENTS;
   }
 }
 
@@ -386,8 +335,7 @@ void loop()
       /* the test menu runs one command per key; g (or the START button) starts the cycle */
       if (buttonPressed() || testMenuPoll()) {
         Serial.println("Starting the cycle");
-        clearOffsets();                  // 2.0: fresh offsets are taken after the first mix
-        stage = TEST_RUN ? STAGE_TESTRUN : STAGE_NUTRIENTS;
+        stage = STAGE_NUTRIENTS;
       }
       break;
 
@@ -425,18 +373,6 @@ void loop()
         endShown = false;
       } else {
         enterFault("Capsule");
-      }
-      break;
-
-    case STAGE_TESTRUN:
-      ok = runTestRun();                 // test_run.ino: every step, made-up readings
-      if (estopPressed) break;
-      if (ok) {
-        Serial.println("[TEST] Test run done");
-        stage = STAGE_DONE;
-        endShown = false;
-      } else {
-        enterFault("Test run");
       }
       break;
 

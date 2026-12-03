@@ -19,29 +19,6 @@
 const bool WAIT_FOR_START = true;
 
 /* =====================================================================================
-   2.0: shift the starting point of the probes
-   ===================================================================================== */
-// The probes change by the right amount but start from odd values. With this on, each cycle
-// takes the real TDS and pH after the first mix and shifts them so they read START_TDS and
-// START_PH. Every later reading is the REAL reading plus that same shift, so the changes from
-// Miracle-Gro and NaHCO3 are real - only the starting point is moved. The OLED says
-// "System 2.0" at start-up and the Serial Monitor prints the real values and the shift.
-// false = plain real readings (the normal system).
-/* =====================================================================================
-   TEST RUN: every step, every time
-   ===================================================================================== */
-// true  = START runs every part in order no matter what the probes say: mix, nutrients, mix,
-//         peristaltic pump, mix, pH, resin capsule (fill, soak, return), TDS before/after, % drop.
-//         The TDS and pH NUMBERS are MADE UP (marked [TEST] in the Serial Monitor). For testing the
-//         hardware only - use false for real runs and for any results you report.
-// false = the normal cycle with real readings.
-const bool TEST_RUN = false;
-
-const bool  ZERO_AT_START = false;
-const float START_TDS = 50.0;      // TDS the cycle starts at (below the band, so nutrients are added)
-const float START_PH  = 6.0;       // pH the cycle starts at (inside 5.8-6.2)
-
-/* =====================================================================================
    Mixing tank
    ===================================================================================== */
 const float TANK_L = 0.090;   // litres of WATER in the mixing tank (not the container size).
