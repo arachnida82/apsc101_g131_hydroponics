@@ -35,9 +35,9 @@ const bool WAIT_FOR_START = true;
 //         The TDS and pH NUMBERS are MADE UP (marked [TEST] in the Serial Monitor). For testing the
 //         hardware only - use false for real runs and for any results you report.
 // false = the normal cycle with real readings.
-const bool TEST_RUN = true;
+const bool TEST_RUN = false;
 
-const bool  ZERO_AT_START = true;
+const bool  ZERO_AT_START = false;
 const float START_TDS = 50.0;      // TDS the cycle starts at (below the band, so nutrients are added)
 const float START_PH  = 6.0;       // pH the cycle starts at (inside 5.8-6.2)
 
